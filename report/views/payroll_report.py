@@ -1016,8 +1016,8 @@ if apps.is_installed("payroll"):
             "D1": result.get("ui_rate", "3.4"), 
             "ett_rate": result.get("ett_rate", "0.1"),
             "E1": result.get("ett_rate", "0.1"), 
-            "sdi_rate": result.get("sdi_rate", "1.1"),
-            "F1": result.get("sdi_rate", "1.1"), 
+            "sdi_rate": result.get("sdi_rate", "1.3"),
+            "F1": result.get("sdi_rate", "1.3"), 
             "quarter": f"{quarter_idx + 1}",
             "Quarter": f"{quarter_idx + 1}", # Explicitly for DE9C mapping
             "year": f"{str(reference_date.year)[-2:]}",  # Last 2 digits for DE9C
@@ -1268,9 +1268,13 @@ if apps.is_installed("payroll"):
                 zf.writestr("W3.pdf", w3_pdf)
 
             if not zf.namelist():
+                from report.forms.year_end_tax import generate_w2_csv, generate_w3_csv
+
+                zf.writestr("W2.csv", generate_w2_csv(context))
+                zf.writestr("W3.csv", generate_w3_csv(context))
                 zf.writestr(
                     "README.txt",
-                    "No W-2/W-3 PDF templates found. Add fw2.pdf and fw3.pdf to report/static/report/forms/.",
+                    "No W-2/W-3 PDF templates found. Included W2.csv and W3.csv instead. Add fw2.pdf and fw3.pdf to report/static/report/forms/ for PDF output.",
                 )
 
         response = HttpResponse(zip_buffer.getvalue(), content_type="application/zip")

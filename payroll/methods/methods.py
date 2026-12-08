@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta
 from dateutil.relativedelta import relativedelta
 from django.apps import apps
 from django.core.paginator import Paginator
-from django.db.models import F, Q
+from django.db.models import F, Q, Sum
 
 # from attendance.models import Attendance
 from base.methods import (
@@ -536,11 +536,35 @@ def paginator_qry(qryset, page_number):
     return qryset
 
 
+def _get_prior_ytd_wages(employee, start_date, end_date, based_on):
+    """
+    Return prior year-to-date wages for the employee in end_date's calendar year
+    from confirmed/paid payslips, excluding the current period if re-generating.
+    """
+    if not employee or not end_date:
+        return 0.0
+
+    qs = Payslip._base_manager.filter(
+        employee_id=employee,
+        end_date__year=end_date.year,
+        status__in=["confirmed", "paid"],
+    )
+    if start_date and end_date:
+        qs = qs.exclude(start_date=start_date, end_date=end_date)
+
+    wage_field = "basic_pay" if based_on == "basic_pay" else "gross_pay"
+    return float(qs.aggregate(total=Sum(wage_field))["total"] or 0.0)
+
+
 def calculate_employer_contribution(data):
     """
-    This method is used to calculate the employer contribution
+    This method is used to calculate the employer contribution, enforcing
+    annual YTD wage base caps (has_max_limit / maximum_amount) when configured.
     """
     pay_head_data = data["pay_data"]
+    employee = data.get("employee")
+    start_date = data.get("start_date")
+    end_date = data.get("end_date")
     deductions_to_process = [
         pay_head_data.get("pretax_deductions"),
         pay_head_data.get("post_tax_deductions"),
@@ -559,10 +583,23 @@ def calculate_employer_contribution(data):
                         id=deduction.get("deduction_id")
                     ).first()
                     if object:
-                        amount = pay_head_data.get(object.based_on) or 0.0
-                        employer_contribution_amount = (
-                            amount * object.employer_rate
-                        ) / 100
+                        amount = float(pay_head_data.get(object.based_on) or 0.0)
+                        if object.has_max_limit and object.maximum_amount is not None:
+                            prior_ytd = _get_prior_ytd_wages(
+                                employee=employee,
+                                start_date=start_date,
+                                end_date=end_date,
+                                based_on=object.based_on,
+                            )
+                            remaining_cap = max(
+                                0.0, float(object.maximum_amount) - prior_ytd
+                            )
+                            taxable_amount = min(amount, remaining_cap)
+                        else:
+                            taxable_amount = amount
+                        employer_contribution_amount = round(
+                            (taxable_amount * object.employer_rate) / 100, 2
+                        )
                         deduction["based_on"] = object.based_on
                         deduction["employer_contribution_amount"] = (
                             employer_contribution_amount

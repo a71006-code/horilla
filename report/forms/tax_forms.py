@@ -51,11 +51,11 @@ class TaxFormFiller:
             "taxable_social_security_tax_dollars": "topmostSubform[0].Page1[0].f1_19[0]",
             "taxable_social_security_tax_cents": "topmostSubform[0].Page1[0].f1_20[0]",
             
-            # Line 5c: Medicare (Col 1: f1_21/22, Col 2: f1_23/24)
-            "taxable_medicare_wages_dollars": "topmostSubform[0].Page1[0].f1_21[0]",
-            "taxable_medicare_wages_cents": "topmostSubform[0].Page1[0].f1_22[0]",
-            "taxable_medicare_tax_dollars": "topmostSubform[0].Page1[0].f1_23[0]",
-            "taxable_medicare_tax_cents": "topmostSubform[0].Page1[0].f1_24[0]",
+            # Line 5c: Medicare (Col 1: f1_25/26, Col 2: f1_27/28)
+            "taxable_medicare_wages_dollars": "topmostSubform[0].Page1[0].f1_25[0]",
+            "taxable_medicare_wages_cents": "topmostSubform[0].Page1[0].f1_26[0]",
+            "taxable_medicare_tax_dollars": "topmostSubform[0].Page1[0].f1_27[0]",
+            "taxable_medicare_tax_cents": "topmostSubform[0].Page1[0].f1_28[0]",
             
             # Line 5e: Total SS and Medicare Tax (f1_33/34)
             "total_social_security_and_medicare_tax_dollars": "topmostSubform[0].Page1[0].f1_33[0]",
@@ -140,31 +140,35 @@ class TaxFormFiller:
             "voucher_city_state_zip": "topmostSubform[0].Page3[0].f4_6[0]",
         },
         "940": {
-            # Form 940 (2023)
-            # XFA paths based on inspection
-            "employer_name": "topmostSubform[0].Page1[0].EmployerName[0].f1_2[0]",
-            "employer_ein_part1": "topmostSubform[0].Page1[0].EIN[0].f1_3[0]",
-            "employer_ein_part2": "topmostSubform[0].Page1[0].EIN[0].f1_4[0]",
-            "employer_address": "topmostSubform[0].Page1[0].Address[0].f1_5[0]",
-            "employer_city": "topmostSubform[0].Page1[0].City[0].f1_6[0]",
-            "employer_state": "topmostSubform[0].Page1[0].State[0].f1_7[0]", 
-            "employer_zip": "topmostSubform[0].Page1[0].Zip[0].f1_8[0]",
-            
-            # Line 3: Total wages (Col 1: f1_17/18)
-            "total_wages_dollars": "topmostSubform[0].Page1[0].f1_17[0]",
-            "total_wages_cents": "topmostSubform[0].Page1[0].f1_18[0]",
+            # Form 940 (2025) - Verified XFA paths against deployed f940.pdf
+            "employer_ein_part1": "topmostSubform[0].Page1[0].EntityArea[0].f1_1[0]",
+            "employer_ein_part2": "topmostSubform[0].Page1[0].EntityArea[0].f1_2[0]",
+            "employer_name": "topmostSubform[0].Page1[0].EntityArea[0].f1_3[0]",
+            "employer_trade_name": "topmostSubform[0].Page1[0].EntityArea[0].f1_4[0]",
+            "employer_address": "topmostSubform[0].Page1[0].EntityArea[0].f1_5[0]",
+            "employer_city": "topmostSubform[0].Page1[0].EntityArea[0].f1_6[0]",
+            "employer_state": "topmostSubform[0].Page1[0].EntityArea[0].f1_7[0]",
+            "employer_zip": "topmostSubform[0].Page1[0].EntityArea[0].f1_8[0]",
 
-            # Line 7: Total FUTA taxable wages (Col 1: f1_28/29)
-            "total_futa_wages_dollars": "topmostSubform[0].Page1[0].f1_28[0]",
-            "total_futa_wages_cents": "topmostSubform[0].Page1[0].f1_29[0]",
+            # Line 3: Total payments to all employees (f1_14/15)
+            "total_wages_dollars": "topmostSubform[0].Page1[0].f1_14[0]",
+            "total_wages_cents": "topmostSubform[0].Page1[0].f1_15[0]",
 
-            # Line 8: FUTA Tax (Col 1: f1_30/31)
-            "futa_liability_dollars": "topmostSubform[0].Page1[0].f1_30[0]",
-            "futa_liability_cents": "topmostSubform[0].Page1[0].f1_31[0]",
+            # Line 7: Total taxable FUTA wages (f1_22/23)
+            "total_futa_wages_dollars": "topmostSubform[0].Page1[0].f1_22[0]",
+            "total_futa_wages_cents": "topmostSubform[0].Page1[0].f1_23[0]",
 
-            # Line 12: Total FUTA tax (f1_38/39)
-            "futa_liability_total_dollars": "topmostSubform[0].Page1[0].f1_38[0]",
-            "futa_liability_total_cents": "topmostSubform[0].Page1[0].f1_39[0]",
+            # Line 8: FUTA tax before adjustments (f1_24/25)
+            "futa_liability_dollars": "topmostSubform[0].Page1[0].f1_24[0]",
+            "futa_liability_cents": "topmostSubform[0].Page1[0].f1_25[0]",
+
+            # Line 12: Total FUTA tax after adjustments (f1_32/33)
+            "futa_liability_total_dollars": "topmostSubform[0].Page1[0].f1_32[0]",
+            "futa_liability_total_cents": "topmostSubform[0].Page1[0].f1_33[0]",
+
+            # Line 14: Balance due (f1_36/37)
+            "balance_due_dollars": "topmostSubform[0].Page1[0].f1_36[0]",
+            "balance_due_cents": "topmostSubform[0].Page1[0].f1_37[0]",
         },
         "DE9": {
             # CA DE 9 (Rev. 1 (1-12))
@@ -175,8 +179,6 @@ class TaxFormFiller:
             "quarter": "Quarter",
             "employer_account_number": "Employer Account No",
             "employer_ein": "FEIN",
-            "employer_name": "Text1",
-            "employer_address": "Text3",
 
             # Item C: Total Subject Wages
             "total_wages": "Total Subject Wages", 
