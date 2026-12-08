@@ -12,12 +12,17 @@
 </style>
 <div class="oh-payslip" id="payslips-table">
   <div class="oh-payslip__header">
-        <div class="oh-payslip__header-left"  style="min-width: 170px; height: 35px; border: 1px solid hsl(213,22%,84%); display:flex;">
-            <a href="{% url 'view-payslip-pdf' instance.id %}" type="button" title="{% trans 'Download' %}" class="oh-btn oh-btn--gray-bkg w-100" style="background-color: #dadada;"> <ion-icon name="download"></ion-icon></a>
+        <div class="oh-payslip__header-left" style="display:flex; gap:8px; align-items:center;">
+            <a href="{% url 'payslip-pdf' instance.id %}" type="button" title="{% trans 'Download PDF' %}" class="oh-btn oh-btn--secondary" style="white-space: nowrap;">
+              <ion-icon name="download-outline" class="me-1"></ion-icon>{% trans "Download PDF" %}
+            </a>
+            <a href="{% url 'view-payslip-pdf' instance.id %}" target="_blank" type="button" title="{% trans 'Print Payslip' %}" class="oh-btn oh-btn--light-bkg" style="white-space: nowrap; border: 1px solid hsl(213,22%,84%);">
+              <ion-icon name="print-outline" class="me-1"></ion-icon>{% trans "Print" %}
+            </a>
           {% if perms.payroll.add_payslip %}
             <a
               hx-confirm="{% trans 'Do you want to send the payslip by mail?' %}" hx-get="{% url "send-slip" %}?id={{instance.id}}&view=individual-payslip" hx-target="#payslips-table"
-              title="{% trans 'Send via mail' %}" {% if payslip.sent_to_employee %}class="oh-btn sent-to-employee w-100"{% else %}class="oh-btn oh-btn--light-bkg w-100"{% endif %}> <ion-icon name="mail-outline"></ion-icon></a>
+              title="{% trans 'Send via mail' %}" {% if payslip.sent_to_employee %}class="oh-btn sent-to-employee"{% else %}class="oh-btn oh-btn--light-bkg"{% endif %} style="border: 1px solid hsl(213,22%,84%);"> <ion-icon name="mail-outline"></ion-icon></a>
           {% endif %}
         </div>
       {% if perms.payroll.change_payslip %}

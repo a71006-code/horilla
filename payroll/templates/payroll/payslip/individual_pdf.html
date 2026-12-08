@@ -146,37 +146,6 @@
 				</div>
 				<!-- End of Payslip Table -->
 
-				{% if employer_contributions %}
-				<div class="oh-payslip__table-container mt-3">
-					<table class="oh-payslip__table">
-						<thead class="oh-payslip__table-thead">
-							<tr class="oh-payslip__table-row">
-								<th class="oh-payslip__table-th">{% trans "Employer Taxes & Contributions" %}</th>
-								<th class="oh-payslip__table-th">{% trans "Amount (Paid by Employer)" %}</th>
-							</tr>
-						</thead>
-						<tbody class="oh-payslip__table-tbody">
-							{% for item in employer_contributions %}
-								<tr class="oh-payslip__table-tr">
-									<td class="oh-payslip__table-td">{{item.title}}</td>
-									<td class="oh-payslip__table-td">
-										{{item.amount|floatformat:2|currency_symbol_position}}
-									</td>
-								</tr>
-							{% endfor %}
-						</tbody>
-						<tfoot class="oh-payslip__table-tfoot">
-							<tr class="oh-payslip__table-tr">
-								<th class="oh-payslip__table-tf">{% trans "Total Employer Taxes" %}</th>
-								<th class="oh-payslip__table-tf">
-									{{total_employer_contributions|floatformat:2|currency_symbol_position}}
-								</th>
-							</tr>
-						</tfoot>
-					</table>
-				</div>
-				{% endif %}
-
 				<!-- Payslip Table -->
 				<div class="oh-payslip__table-container">
 					<table class="oh-payslip__table">
