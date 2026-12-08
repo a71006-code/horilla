@@ -167,8 +167,8 @@ class TaxFormFiller:
             "futa_liability_total_cents": "topmostSubform[0].Page1[0].f1_33[0]",
 
             # Line 14: Balance due (f1_36/37)
-            "balance_due_dollars": "topmostSubform[0].Page1[0].f1_36[0]",
-            "balance_due_cents": "topmostSubform[0].Page1[0].f1_37[0]",
+            "futa_balance_due_dollars": "topmostSubform[0].Page1[0].f1_36[0]",
+            "futa_balance_due_cents": "topmostSubform[0].Page1[0].f1_37[0]",
         },
         "DE9": {
             # CA DE 9 (Rev. 1 (1-12))

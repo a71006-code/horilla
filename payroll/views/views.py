@@ -537,6 +537,29 @@ def bulk_update_payslip_status(request):
     return JsonResponse({"type": "success", "message": "Payslips status updated"})
 
 
+def _extract_employer_contributions(pay_head_data):
+    """Return (employer_contributions, total_employer_contributions) from pay_head_data."""
+    employer_contributions = []
+    for key in (
+        "pretax_deductions",
+        "post_tax_deductions",
+        "tax_deductions",
+        "net_deductions",
+    ):
+        for item in pay_head_data.get(key) or []:
+            amt = float(item.get("employer_contribution_amount") or 0.0)
+            if amt > 0:
+                employer_contributions.append(
+                    {
+                        "title": item.get("title", ""),
+                        "amount": round(amt, 2),
+                        "rate": item.get("employer_contribution_rate", 0),
+                    }
+                )
+    total = round(sum(item["amount"] for item in employer_contributions), 2)
+    return employer_contributions, total
+
+
 @login_required
 def view_payslip_pdf(request, payslip_id):
 
@@ -616,6 +639,10 @@ def view_payslip_pdf(request, payslip_id):
             data["host"] = request.get_host()
             data["protocol"] = "https" if request.is_secure() else "http"
             data["company"] = company
+            (
+                data["employer_contributions"],
+                data["total_employer_contributions"],
+            ) = _extract_employer_contributions(data)
 
             return render(request, "payroll/payslip/payslip_pdf.html", context=data)
         return redirect(filter_payslip)
@@ -641,6 +668,10 @@ def view_created_payslip(request, payslip_id, **kwargs):
         data["json_data"]["employee"] = payslip.employee_id.id
         data["json_data"]["payslip"] = payslip.id
         data["instance"] = payslip
+        (
+            data["employer_contributions"],
+            data["total_employer_contributions"],
+        ) = _extract_employer_contributions(data)
         return render(request, "payroll/payslip/individual_payslip.html", data)
     return render(request, "404.html")
 
@@ -1509,6 +1540,7 @@ def payslip_pdf(request, id):
             employee = user.employee_get
 
             # Taking the company_name of the user
+            date_format = "MMM. D, YYYY"
             info = EmployeeWorkInformation.objects.filter(employee_id=employee)
             if info.exists():
                 for data in info:
@@ -1530,6 +1562,8 @@ def payslip_pdf(request, id):
             # Convert the string to a datetime.date object
             start_date = datetime.strptime(start_date_str, "%Y-%m-%d").date()
             end_date = datetime.strptime(end_date_str, "%Y-%m-%d").date()
+            formatted_start_date = start_date.strftime("%b. %d, %Y")
+            formatted_end_date = end_date.strftime("%b. %d, %Y")
 
             # Format the start and end dates
             for format_name, format_string in HORILLA_DATE_FORMATS.items():
@@ -1538,6 +1572,9 @@ def payslip_pdf(request, id):
                     formatted_end_date = end_date.strftime(format_string)
 
             # Prepare context for the template
+            employer_contributions, total_employer_contributions = (
+                _extract_employer_contributions(data)
+            )
             data.update(
                 {
                     "month_start_name": start_date.strftime("%B %d, %Y"),
@@ -1553,6 +1590,8 @@ def payslip_pdf(request, id):
                     "host": request.get_host(),
                     "protocol": "https" if request.is_secure() else "http",
                     "company": company,
+                    "employer_contributions": employer_contributions,
+                    "total_employer_contributions": total_employer_contributions,
                 }
             )
 

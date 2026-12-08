@@ -979,6 +979,8 @@ if apps.is_installed("payroll"):
             "futa_liability_cents": futa_l_c,
             "futa_liability_total_dollars": futa_l_d,
             "futa_liability_total_cents": futa_l_c,
+            "futa_balance_due_dollars": futa_l_d,
+            "futa_balance_due_cents": futa_l_c,
 
             "pit_wages": round(aggregates["DE9"]["pit_wages"], 2),
             "total_pit_wages": round(aggregates["DE9"]["pit_wages"], 2),

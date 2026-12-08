@@ -367,12 +367,14 @@
                 </td>
               </tr>
               {% for deduction in tax_deductions %}
+                {% if deduction.amount %}
                 <tr>
                   <td class="">{{deduction.title}}</td>
                   <td class="oh-allowance-amount">
 										{{deduction.amount|floatformat:2|currency_symbol_position}}
                   </td>
                 </tr>
+                {% endif %}
               {% endfor %}
               {% for deduction in net_deductions %}
                 <tr>
@@ -393,6 +395,32 @@
 						</tfoot>
           </table>
         </div>
+        {% if employer_contributions %}
+        <div class="oh-table-section mt-3">
+          <table class="w-100">
+            <thead>
+              <tr>
+                <th>{% trans "Employer Taxes & Contributions" %}</th>
+                <th class="oh-allowance-amount">{% trans "Amount (Paid by Employer)" %}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in employer_contributions %}
+                <tr>
+                  <td>{{item.title}}</td>
+                  <td class="oh-allowance-amount">{{item.amount|floatformat:2|currency_symbol_position}}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th>{% trans "Total Employer Taxes" %}</th>
+                <th class="oh-allowance-amount">{{total_employer_contributions|floatformat:2|currency_symbol_position}}</th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        {% endif %}
         <div class="oh-footer-total mt-4">
           <table class="w-100">
             <tbody>

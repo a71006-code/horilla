@@ -69,6 +69,28 @@ class ReportPdfFixesTestCase(SimpleTestCase):
         self.assertEqual(mapping["total_futa_wages_dollars"], "topmostSubform[0].Page1[0].f1_22[0]")
         self.assertEqual(mapping["futa_liability_dollars"], "topmostSubform[0].Page1[0].f1_24[0]")
         self.assertEqual(mapping["futa_liability_total_dollars"], "topmostSubform[0].Page1[0].f1_32[0]")
+        self.assertEqual(mapping["futa_balance_due_dollars"], "topmostSubform[0].Page1[0].f1_36[0]")
+
+    def test_extract_employer_contributions_separates_employer_taxes(self):
+        from payroll.views.views import _extract_employer_contributions
+
+        pay_head_data = {
+            "pretax_deductions": [],
+            "post_tax_deductions": [],
+            "net_deductions": [],
+            "tax_deductions": [
+                {"title": "FUTA", "amount": 0, "employer_contribution_amount": 147.0, "employer_contribution_rate": 2.1},
+                {"title": "CA-UI", "amount": 0, "employer_contribution_amount": 238.0, "employer_contribution_rate": 3.4},
+                {"title": "CA ETT", "amount": 0, "employer_contribution_amount": 7.0, "employer_contribution_rate": 0.1},
+                {"title": "Social Security", "amount": 1550.0, "employer_contribution_amount": 1550.0, "employer_contribution_rate": 6.2},
+                {"title": "Medicare", "amount": 362.5, "employer_contribution_amount": 362.5, "employer_contribution_rate": 1.45},
+                {"title": "CA Tax", "amount": 302.6, "employer_contribution_rate": 0},
+                {"title": "California SDI - Employee", "amount": 325.0, "employer_contribution_rate": 0},
+            ],
+        }
+        items, total = _extract_employer_contributions(pay_head_data)
+        self.assertEqual([i["title"] for i in items], ["FUTA", "CA-UI", "CA ETT", "Social Security", "Medicare"])
+        self.assertEqual(total, 2304.5)
 
     def test_w2_w3_forms_zip_falls_back_to_csv_and_readme_when_templates_missing(self):
         rf = RequestFactory()
