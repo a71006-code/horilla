@@ -1,0 +1,180 @@
+{% load i18n %}
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>{% trans "Payslip" %} - {{ employee }}</title>
+  <style>
+    @page { size: letter; margin: 0.6in; }
+    body { font-family: Helvetica, Arial, sans-serif; font-size: 10pt; color: #1f2937; }
+    .header { width: 100%; border-bottom: 2px solid #e54f38; padding-bottom: 10px; margin-bottom: 14px; }
+    .title { font-size: 18pt; font-weight: bold; color: #111827; margin: 0; }
+    .subtitle { font-size: 10pt; color: #4b5563; margin-top: 4px; }
+    .meta-table { width: 100%; margin-bottom: 16px; border-collapse: collapse; }
+    .meta-table td { padding: 4px 6px; vertical-align: top; }
+    .label { color: #6b7280; font-size: 9pt; }
+    .value { font-weight: bold; color: #111827; }
+    .section-title { font-size: 11pt; font-weight: bold; color: #111827; margin: 14px 0 6px; }
+    table.data { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+    table.data th { background-color: #f3f4f6; text-align: left; padding: 6px 8px; border: 1px solid #d1d5db; font-size: 9.5pt; }
+    table.data td { padding: 6px 8px; border: 1px solid #e5e7eb; font-size: 9.5pt; }
+    table.data tfoot th { background-color: #f9fafb; font-weight: bold; }
+    .num { text-align: right; }
+    .net-box { width: 100%; border: 1.5px solid #16a34a; background-color: #f0fdf4; padding: 10px 12px; margin: 12px 0; }
+    .net-label { font-size: 11pt; font-weight: bold; color: #166534; }
+    .net-amount { font-size: 15pt; font-weight: bold; color: #15803d; text-align: right; }
+  </style>
+</head>
+<body>
+  <table class="header">
+    <tr>
+      <td>
+        <div class="title">{% trans "Payslip" %}</div>
+        <div class="subtitle">{{ formatted_start_date }} {% trans "to" %} {{ formatted_end_date }}</div>
+      </td>
+      <td style="text-align: right;">
+        {% if employee.employee_work_info.company_id %}
+          <div class="value" style="font-size: 12pt;">{{ employee.employee_work_info.company_id.company }}</div>
+          <div class="label">{{ employee.employee_work_info.company_id.address }}</div>
+          <div class="label">{{ employee.employee_work_info.company_id.city }}, {{ employee.employee_work_info.company_id.state }} {{ employee.employee_work_info.company_id.zip }}</div>
+        {% endif %}
+      </td>
+    </tr>
+  </table>
+
+  <table class="meta-table">
+    <tr>
+      <td style="width: 50%;">
+        <div class="label">{% trans "Employee" %}</div>
+        <div class="value">{{ employee.get_full_name }} ({{ employee.badge_id }})</div>
+        <div class="label">{{ employee.email }}</div>
+      </td>
+      <td style="width: 50%; text-align: right;">
+        <div class="label">{% trans "Status" %}: <span class="value">{{ payslip.get_status_display }}</span></div>
+        <div class="label">{% trans "Paid Days" %}: <span class="value">{{ paid_days }}</span> | {% trans "LOP Days" %}: <span class="value">{{ unpaid_days }}</span></div>
+      </td>
+    </tr>
+  </table>
+
+  <div class="section-title">{% trans "Earnings & Allowances" %}</div>
+  <table class="data">
+    <thead>
+      <tr>
+        <th>{% trans "Description" %}</th>
+        <th class="num">{% trans "Amount" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>{% trans "Basic Pay" %}</td>
+        <td class="num">{{ currency|default:"$" }}{{ basic_pay|floatformat:2 }}</td>
+      </tr>
+      {% for allowance in all_allowances %}
+        <tr>
+          <td>{{ allowance.title }}</td>
+          <td class="num">{{ currency|default:"$" }}{{ allowance.amount|floatformat:2 }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <th>{% trans "Total Gross Pay" %}</th>
+        <th class="num">{{ currency|default:"$" }}{{ gross_pay|floatformat:2 }}</th>
+      </tr>
+    </tfoot>
+  </table>
+
+  <div class="section-title">{% trans "Employee Deductions & Taxes" %}</div>
+  <table class="data">
+    <thead>
+      <tr>
+        <th>{% trans "Description" %}</th>
+        <th class="num">{% trans "Amount" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if loss_of_pay %}
+      <tr>
+        <td>{% trans "Loss of Pay" %}</td>
+        <td class="num">{{ currency|default:"$" }}{{ loss_of_pay|floatformat:2 }}</td>
+      </tr>
+      {% endif %}
+      {% for deduction in pretax_deductions %}
+        {% if deduction.amount %}
+        <tr>
+          <td>{{ deduction.title }}</td>
+          <td class="num">{{ currency|default:"$" }}{{ deduction.amount|floatformat:2 }}</td>
+        </tr>
+        {% endif %}
+      {% endfor %}
+      {% for deduction in post_tax_deductions %}
+        {% if deduction.amount %}
+        <tr>
+          <td>{{ deduction.title }}</td>
+          <td class="num">{{ currency|default:"$" }}{{ deduction.amount|floatformat:2 }}</td>
+        </tr>
+        {% endif %}
+      {% endfor %}
+      <tr>
+        <td>{% trans "Federal Tax" %}</td>
+        <td class="num">{{ currency|default:"$" }}{{ federal_tax|floatformat:2 }}</td>
+      </tr>
+      {% for deduction in tax_deductions %}
+        {% if deduction.amount %}
+        <tr>
+          <td>{{ deduction.title }}</td>
+          <td class="num">{{ currency|default:"$" }}{{ deduction.amount|floatformat:2 }}</td>
+        </tr>
+        {% endif %}
+      {% endfor %}
+      {% for deduction in net_deductions %}
+        {% if deduction.amount %}
+        <tr>
+          <td>{{ deduction.title }}</td>
+          <td class="num">{{ currency|default:"$" }}{{ deduction.amount|floatformat:2 }}</td>
+        </tr>
+        {% endif %}
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <th>{% trans "Total Deductions" %}</th>
+        <th class="num">{{ currency|default:"$" }}{{ total_deductions|floatformat:2 }}</th>
+      </tr>
+    </tfoot>
+  </table>
+
+  <table class="net-box">
+    <tr>
+      <td class="net-label">{% trans "Total Net Payable" %}</td>
+      <td class="net-amount">{{ currency|default:"$" }}{{ net_pay|floatformat:2 }}</td>
+    </tr>
+  </table>
+
+  {% if employer_contributions %}
+  <div class="section-title">{% trans "Employer Taxes & Contributions (Paid by Employer)" %}</div>
+  <table class="data">
+    <thead>
+      <tr>
+        <th>{% trans "Description" %}</th>
+        <th class="num">{% trans "Amount" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in employer_contributions %}
+        <tr>
+          <td>{{ item.title }}</td>
+          <td class="num">{{ currency|default:"$" }}{{ item.amount|floatformat:2 }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <th>{% trans "Total Employer Taxes" %}</th>
+        <th class="num">{{ currency|default:"$" }}{{ total_employer_contributions|floatformat:2 }}</th>
+      </tr>
+    </tfoot>
+  </table>
+  {% endif %}
+</body>
+</html>

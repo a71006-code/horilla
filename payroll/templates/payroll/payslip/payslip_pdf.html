@@ -174,34 +174,25 @@
         }
       </style>
 
+      <style>
+          @media print {
+              .no-print {
+                  display: none !important;
+              }
+          }
+      </style>
       <script>
           function printDiv() {
-              const printContents = document.getElementById('printDiv').innerHTML;
-              const originalContents = document.body.innerHTML;
-
-              // Replace body content with print content
-              document.body.innerHTML = printContents;
-
-              // Add event listener for after printing
-              window.onafterprint = () => {
-                  window.location.href = document.referrer; // Redirect to the previous page
-              };
-
-              // Open print dialog
               window.print();
-
-              // Restore original content
-              document.body.innerHTML = originalContents;
-
-            }
-
-            // Call printDiv on page load
-            window.onload = printDiv;
-
+          }
       </script>
 
     </head>
     <body id="printDiv">
+          <div class="no-print" style="max-width: 880px; margin: 16px auto 0; display: flex; justify-content: flex-end; gap: 8px;">
+            <a href="{% url 'payslip-pdf' payslip.id %}" style="padding: 8px 14px; background: #e54f38; color: #fff; text-decoration: none; border-radius: 4px; font-weight: 600;">{% trans "Download PDF" %}</a>
+            <button type="button" onclick="printDiv()" style="padding: 8px 14px; background: #f3f4f6; color: #111827; border: 1px solid #d1d5db; border-radius: 4px; cursor: pointer; font-weight: 600;">{% trans "Print" %}</button>
+          </div>
           <div class="container oh-payslip-container">
       <div class="oh-payslip">
         <div class="oh-payslip_in" id="download_section">

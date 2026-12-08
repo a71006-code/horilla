@@ -1608,9 +1608,28 @@ def payslip_pdf(request, id):
 
             equalize_lists_length(data["allowances"], data["all_deductions"])
             data["zipped_data"] = zip(data["allowances"], data["all_deductions"])
-            template_path = "payroll/payslip/payslip_pdf.html"
+            template_path = "payroll/payslip/payslip_download_pdf.html"
 
-            return generate_payslip_pdf(template_path, context=data, html=False)
+            import io
+            import re
+            from django.template.loader import render_to_string
+            from xhtml2pdf import pisa
+
+            html_string = render_to_string(template_path, data)
+            pdf_buffer = io.BytesIO()
+            pisa_status = pisa.CreatePDF(html_string, dest=pdf_buffer)
+            if pisa_status.err:
+                return HttpResponse("Error generating PDF", status=500)
+
+            safe_emp = re.sub(
+                r"[^A-Za-z0-9_-]+", "_", str(payslip.employee_id.get_full_name() or "Employee")
+            ).strip("_")
+            filename = f"Payslip_{safe_emp}_{end_date_str}.pdf"
+            response = HttpResponse(
+                pdf_buffer.getvalue(), content_type="application/pdf"
+            )
+            response["Content-Disposition"] = f'attachment; filename="{filename}"'
+            return response
         return redirect(filter_payslip)
     return render(request, "405.html")
 

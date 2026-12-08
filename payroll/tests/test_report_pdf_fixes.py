@@ -92,6 +92,72 @@ class ReportPdfFixesTestCase(SimpleTestCase):
         self.assertEqual([i["title"] for i in items], ["FUTA", "CA-UI", "CA ETT", "Social Security", "Medicare"])
         self.assertEqual(total, 2304.5)
 
+    def test_payslip_print_template_has_no_infinite_print_loop(self):
+        content = Path("payroll/templates/payroll/payslip/payslip_pdf.html").read_text(
+            encoding="utf-8"
+        )
+        self.assertNotIn("window.location.href = document.referrer", content)
+        self.assertNotIn("window.onload = printDiv", content)
+
+    def test_payslip_download_pdf_renders_valid_pdf_via_xhtml2pdf(self):
+        from django.template.loader import render_to_string
+        from xhtml2pdf import pisa
+
+        emp = MagicMock()
+        emp.get_full_name.return_value = "Alex Rivera"
+        emp.badge_id = "PEP0004"
+        emp.email = "alex.rivera.test@example.com"
+        emp.employee_work_info.company_id.company = "Ali"
+        emp.employee_work_info.company_id.address = "1234 Market Street, Suite 400"
+        emp.employee_work_info.company_id.city = "San Francisco"
+        emp.employee_work_info.company_id.state = "California"
+        emp.employee_work_info.company_id.zip = "94103"
+
+        payslip = MagicMock()
+        payslip.get_status_display.return_value = "Paid"
+
+        html = render_to_string(
+            "payroll/payslip/payslip_download_pdf.html",
+            {
+                "employee": emp,
+                "payslip": payslip,
+                "formatted_start_date": "Nov. 30, 2026",
+                "formatted_end_date": "Nov. 30, 2026",
+                "paid_days": 1,
+                "unpaid_days": 0,
+                "basic_pay": 25000.0,
+                "all_allowances": [],
+                "gross_pay": 25000.0,
+                "loss_of_pay": 0,
+                "pretax_deductions": [],
+                "post_tax_deductions": [],
+                "net_deductions": [],
+                "federal_tax": 890.0,
+                "tax_deductions": [
+                    {"title": "Social Security", "amount": 1550.0},
+                    {"title": "Medicare", "amount": 362.5},
+                    {"title": "CA Tax", "amount": 302.6},
+                    {"title": "California SDI - Employee", "amount": 325.0},
+                    {"title": "FUTA", "amount": 0},
+                ],
+                "total_deductions": 3430.1,
+                "net_pay": 21569.9,
+                "employer_contributions": [
+                    {"title": "FUTA", "amount": 147.0},
+                    {"title": "CA-UI", "amount": 238.0},
+                    {"title": "CA ETT", "amount": 7.0},
+                    {"title": "Social Security", "amount": 1550.0},
+                    {"title": "Medicare", "amount": 362.5},
+                ],
+                "total_employer_contributions": 2304.5,
+            },
+        )
+        buf = io.BytesIO()
+        status = pisa.CreatePDF(html, dest=buf)
+        self.assertFalse(status.err)
+        self.assertTrue(buf.getvalue().startswith(b"%PDF-"))
+        self.assertGreater(len(buf.getvalue()), 1000)
+
     def test_w2_w3_forms_zip_falls_back_to_csv_and_readme_when_templates_missing(self):
         rf = RequestFactory()
         request = rf.get("/report/download-w2-w3-forms?year=2026")

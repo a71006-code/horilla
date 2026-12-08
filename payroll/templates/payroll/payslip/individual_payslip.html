@@ -13,8 +13,11 @@
 <div class="oh-payslip" id="payslips-table">
   <div class="oh-payslip__header">
         <div class="oh-payslip__header-left" style="display:flex; gap:8px; align-items:center;">
-            <a href="{% url 'view-payslip-pdf' instance.id %}" target="_blank" type="button" title="{% trans 'Print / Save PDF' %}" class="oh-btn oh-btn--secondary" style="white-space: nowrap;">
-              <ion-icon name="print-outline" class="me-1"></ion-icon>{% trans "Print / Save PDF" %}
+            <a href="{% url 'payslip-pdf' instance.id %}" type="button" title="{% trans 'Download PDF' %}" class="oh-btn oh-btn--secondary" style="white-space: nowrap;">
+              <ion-icon name="download-outline" class="me-1"></ion-icon>{% trans "Download PDF" %}
+            </a>
+            <a href="{% url 'view-payslip-pdf' instance.id %}" target="_blank" type="button" title="{% trans 'Print Payslip' %}" class="oh-btn oh-btn--light-bkg" style="white-space: nowrap; border: 1px solid hsl(213,22%,84%);">
+              <ion-icon name="print-outline" class="me-1"></ion-icon>{% trans "Print" %}
             </a>
           {% if perms.payroll.add_payslip %}
             <a
