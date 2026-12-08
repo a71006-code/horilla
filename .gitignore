@@ -152,3 +152,7 @@ whoosh_index/
 
 #PyCharm
 .idea/
+
+# Local secrets & analysis cache
+0. Token.txt
+.ua/
