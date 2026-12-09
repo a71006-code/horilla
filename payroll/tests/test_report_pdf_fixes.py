@@ -450,3 +450,13 @@ class ReportPdfFixesTestCase(SimpleTestCase):
         self.assertEqual(row["box_5_medicare_wages"], 200000.0)
         self.assertEqual(row["box_16_state_wages"], 195000.0)
         self.assertEqual(row["box_14_amount"], 2600.0)
+
+    def test_tax_form_filler_resolves_bundled_fw2_when_static_forms_lacks_it(self):
+        filler = TaxFormFiller()
+        filler.forms_dir = str(Path("report/static/report/forms").resolve())
+        filler.candidate_dirs = [
+            "C:/nonexistent/forms_dir",
+            str(Path("report/forms/templates").resolve()),
+        ]
+        resolved = filler._resolve_form_path("fw2.pdf")
+        self.assertTrue(Path(resolved).exists())

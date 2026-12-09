@@ -437,20 +437,25 @@ class TaxFormFiller:
         candidates = []
         if forms_dir:
             candidates.append(forms_dir)
-            
-        # 1. Check mapped path from settings (Standard Django structure)
-        path_via_settings = os.path.join(settings.BASE_DIR, "report", "static", "report", "forms")
-        candidates.append(path_via_settings)
+        else:
+            # 1. Check mapped path from settings (Standard Django structure)
+            path_via_settings = os.path.join(settings.BASE_DIR, "report", "static", "report", "forms")
+            candidates.append(path_via_settings)
 
-        # 2. Check explicit Docker internal path
-        candidates.append("/app/report/static/report/forms")
-        
-        # 3. Check for specific common dev paths
-        candidates.append("/app/staticfiles/report/forms")
+            # 2. Check explicit Docker internal path
+            candidates.append("/app/report/static/report/forms")
 
-        logger.info(f"[TaxFormFiller] Initializing. Checking paths: {candidates}")
-        
-        for path in candidates:
+            # 3. Check for specific common dev paths
+            candidates.append("/app/staticfiles/report/forms")
+
+            # 4. Bundled repo templates outside any /report/static/report/forms bind mount
+            candidates.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates"))
+            candidates.append(os.path.join(settings.BASE_DIR, "report", "forms", "templates"))
+
+        self.candidate_dirs = list(dict.fromkeys(candidates))
+        logger.info(f"[TaxFormFiller] Initializing. Checking paths: {self.candidate_dirs}")
+
+        for path in self.candidate_dirs:
             if os.path.exists(path):
                 template_names = [
                     self.get_template_filename(form_type)
@@ -463,11 +468,22 @@ class TaxFormFiller:
 
         if not self.forms_dir:
             logger.error("[TaxFormFiller] No valid template directory found in candidates.")
-            self.forms_dir = path_via_settings 
+            self.forms_dir = self.candidate_dirs[0]
 
     @classmethod
     def get_template_filename(cls, form_type):
         return f"f{str(form_type).lower()}.pdf"
+
+    def _resolve_form_path(self, filename):
+        search_dirs = [self.forms_dir] if self.forms_dir else []
+        for path in getattr(self, "candidate_dirs", []):
+            if path not in search_dirs:
+                search_dirs.append(path)
+        for directory in search_dirs:
+            candidate = os.path.join(directory, filename)
+            if os.path.exists(candidate):
+                return candidate
+        return os.path.join(self.forms_dir, filename)
 
     @staticmethod
     def _prepare_w2_data(data):
@@ -531,7 +547,7 @@ class TaxFormFiller:
              raise FileNotFoundError("[TaxFormFiller] Template directory not configured.")
 
         filename = self.get_template_filename(form_type)
-        form_path = os.path.join(self.forms_dir, filename)
+        form_path = self._resolve_form_path(filename)
         
         if not os.path.exists(form_path):
             logger.error(f"[TaxFormFiller] Template file missing: {form_path}")
