@@ -64,10 +64,27 @@ def money(value):
     return round(safe_float(value), 2)
 
 
+def _company_employer_state_id(company):
+    if not company or not getattr(company, "pk", None):
+        return ""
+    try:
+        from payroll.models.models import CaliforniaEmployerFilingProfile
+
+        profile = (
+            CaliforniaEmployerFilingProfile.objects.filter(employer=company)
+            .values_list("edd_account", flat=True)
+            .first()
+        )
+        return profile or ""
+    except Exception:
+        return ""
+
+
 def _company_data(company, year):
     return {
         "tax_year": year,
         "employer_ein": getattr(company, "company_registration_number", "00-0000000") if company else "00-0000000",
+        "employer_state_id": _company_employer_state_id(company),
         "employer_name": getattr(company, "company", "Horilla HR") if company else "Horilla HR",
         "employer_address": getattr(company, "address", "") if company else "",
         "employer_city": getattr(company, "city", "") if company else "",
@@ -158,8 +175,8 @@ def build_w2_w3_context(payslips, company=None, year=None):
     deduction_map = _deduction_reporting_map(values)
     rows_by_employee = OrderedDict()
 
-    # Track maximum limit for Social Security
-    ss_limit = 168600.0  # default fallback
+    # Track maximum limit for Social Security (2026 wage base fallback: $184,500)
+    ss_limit = 184500.0
     for config in deduction_map.values():
         title_lower = (config.get("title") or "").lower()
         reporting_type = config.get("tax_reporting_type")
@@ -177,8 +194,13 @@ def build_w2_w3_context(payslips, company=None, year=None):
         row = rows_by_employee.setdefault(employee_id, _blank_w2_row(base, item))
         gross_pay = safe_float(item.get("gross_pay"))
         pay_head_data = item.get("pay_head_data") or {}
+        pretax_total = sum(
+            safe_float(d.get("amount"))
+            for d in (pay_head_data.get("pretax_deductions") or [])
+        )
+        taxable_w2_wages = max(0.0, gross_pay - pretax_total)
 
-        row["box_1_wages"] += gross_pay
+        row["box_1_wages"] += taxable_w2_wages
         row["box_2_federal_income_tax"] += safe_float(pay_head_data.get("federal_tax"))
 
         # Scan pretax, posttax, and tax deductions lists
@@ -222,7 +244,7 @@ def build_w2_w3_context(payslips, company=None, year=None):
             elif reporting_type == "FIT":
                 row["box_2_federal_income_tax"] += amount
             elif reporting_type == "CA_PIT":
-                row["box_16_state_wages"] += gross_pay
+                row["box_16_state_wages"] += taxable_w2_wages
                 row["box_17_state_income_tax"] += amount
             elif reporting_type == "CA_SDI":
                 row["box_14_amount"] += amount

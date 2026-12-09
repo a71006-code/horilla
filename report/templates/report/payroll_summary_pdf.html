@@ -1,0 +1,177 @@
+{% load i18n %}
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>{% trans "Payroll Summary Report" %}</title>
+  <style>
+    @page { size: letter landscape; margin: 0.5in; }
+    body { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; color: #1f2937; }
+    .header { width: 100%; border-bottom: 2px solid #e54f38; padding-bottom: 8px; margin-bottom: 12px; }
+    .title { font-size: 16pt; font-weight: bold; color: #111827; }
+    .subtitle { font-size: 9pt; color: #4b5563; margin-top: 3px; }
+    .section-title { font-size: 10.5pt; font-weight: bold; color: #111827; margin: 12px 0 5px; }
+    table.data { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+    table.data th { background-color: #f3f4f6; text-align: left; padding: 5px 6px; border: 1px solid #d1d5db; font-size: 8.5pt; }
+    table.data td { padding: 5px 6px; border: 1px solid #e5e7eb; font-size: 8.5pt; }
+    table.data tfoot th { background-color: #f9fafb; font-weight: bold; }
+    .num { text-align: right; }
+    .kpi-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+    .kpi-table td { border: 1px solid #d1d5db; background-color: #f9fafb; padding: 8px; width: 20%; }
+    .kpi-table td.cost { background-color: #f0fdf4; border-color: #86efac; }
+    .kpi-label { font-size: 8pt; color: #6b7280; }
+    .kpi-val { font-size: 12pt; font-weight: bold; color: #111827; margin-top: 2px; }
+    .two-col { width: 100%; border-collapse: collapse; }
+    .two-col > tbody > tr > td { width: 50%; vertical-align: top; }
+  </style>
+</head>
+<body>
+  <table class="header">
+    <tr>
+      <td>
+        <div class="title">{% trans "Payroll Summary Report" %}</div>
+        <div class="subtitle">{% trans "Period" %}: {{ period_label }} | {% trans "Employees" %}: {{ totals.employee_count }} | {% trans "Payslips" %}: {{ totals.payslip_count }}</div>
+      </td>
+      <td style="text-align: right;">
+        <div style="font-size: 11pt; font-weight: bold;">{{ company_name }}</div>
+        {% if company_address %}
+        <div class="subtitle">{{ company_address }}</div>
+        {% endif %}
+      </td>
+    </tr>
+  </table>
+
+  <table class="kpi-table">
+    <tr>
+      <td>
+        <div class="kpi-label">{% trans "Total Gross Pay" %}</div>
+        <div class="kpi-val">{{ currency }}{{ totals.gross_pay|floatformat:2 }}</div>
+      </td>
+      <td>
+        <div class="kpi-label">{% trans "Employee Deductions" %}</div>
+        <div class="kpi-val">{{ currency }}{{ totals.employee_deductions|floatformat:2 }}</div>
+      </td>
+      <td>
+        <div class="kpi-label">{% trans "Total Net Pay" %}</div>
+        <div class="kpi-val">{{ currency }}{{ totals.net_pay|floatformat:2 }}</div>
+      </td>
+      <td>
+        <div class="kpi-label">{% trans "Employer Taxes" %}</div>
+        <div class="kpi-val">{{ currency }}{{ totals.employer_taxes|floatformat:2 }}</div>
+      </td>
+      <td class="cost">
+        <div class="kpi-label">{% trans "Total Payroll Cost" %}</div>
+        <div class="kpi-val">{{ currency }}{{ totals.total_payroll_cost|floatformat:2 }}</div>
+      </td>
+    </tr>
+  </table>
+
+  <table class="two-col">
+    <tr>
+      <td style="padding-right: 8px;">
+        <div class="section-title">{% trans "Employee Deductions & Taxes Withheld" %}</div>
+        <table class="data">
+          <thead>
+            <tr>
+              <th>{% trans "Item" %}</th>
+              <th class="num">{% trans "Amount" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in employee_deduction_breakdown %}
+            <tr>
+              <td>{{ item.title }}</td>
+              <td class="num">{{ currency }}{{ item.amount|floatformat:2 }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="2">{% trans "No employee deductions recorded." %}</td></tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th>{% trans "Total Employee Deductions" %}</th>
+              <th class="num">{{ currency }}{{ totals.employee_deductions|floatformat:2 }}</th>
+            </tr>
+          </tfoot>
+        </table>
+      </td>
+      <td style="padding-left: 8px;">
+        <div class="section-title">{% trans "Employer Taxes & Contributions" %}</div>
+        <table class="data">
+          <thead>
+            <tr>
+              <th>{% trans "Item" %}</th>
+              <th class="num">{% trans "Amount" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in employer_tax_breakdown %}
+            <tr>
+              <td>{{ item.title }}</td>
+              <td class="num">{{ currency }}{{ item.amount|floatformat:2 }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="2">{% trans "No employer taxes recorded." %}</td></tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th>{% trans "Total Employer Taxes" %}</th>
+              <th class="num">{{ currency }}{{ totals.employer_taxes|floatformat:2 }}</th>
+            </tr>
+          </tfoot>
+        </table>
+      </td>
+    </tr>
+  </table>
+
+  <div class="section-title">{% trans "Employee Payroll Breakdown" %}</div>
+  <table class="data">
+    <thead>
+      <tr>
+        <th>{% trans "Employee" %}</th>
+        <th>{% trans "Badge ID" %}</th>
+        <th class="num">{% trans "Payslips" %}</th>
+        <th class="num">{% trans "Basic Pay" %}</th>
+        <th class="num">{% trans "Allowances" %}</th>
+        <th class="num">{% trans "Gross Pay" %}</th>
+        <th class="num">{% trans "Deductions" %}</th>
+        <th class="num">{% trans "Net Pay" %}</th>
+        <th class="num">{% trans "Employer Taxes" %}</th>
+        <th class="num">{% trans "Total Cost" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in employee_rows %}
+      <tr>
+        <td>{{ row.employee_name }}</td>
+        <td>{{ row.badge_id|default:"-" }}</td>
+        <td class="num">{{ row.payslip_count }}</td>
+        <td class="num">{{ currency }}{{ row.basic_pay|floatformat:2 }}</td>
+        <td class="num">{{ currency }}{{ row.allowances|floatformat:2 }}</td>
+        <td class="num">{{ currency }}{{ row.gross_pay|floatformat:2 }}</td>
+        <td class="num">{{ currency }}{{ row.deductions|floatformat:2 }}</td>
+        <td class="num">{{ currency }}{{ row.net_pay|floatformat:2 }}</td>
+        <td class="num">{{ currency }}{{ row.employer_taxes|floatformat:2 }}</td>
+        <td class="num" style="font-weight: bold;">{{ currency }}{{ row.total_cost|floatformat:2 }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="10">{% trans "No payslips match the selected filters." %}</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <th colspan="2">{% trans "Total" %}</th>
+        <th class="num">{{ totals.payslip_count }}</th>
+        <th class="num">{{ currency }}{{ totals.basic_pay|floatformat:2 }}</th>
+        <th class="num">{{ currency }}{{ totals.allowances|floatformat:2 }}</th>
+        <th class="num">{{ currency }}{{ totals.gross_pay|floatformat:2 }}</th>
+        <th class="num">{{ currency }}{{ totals.employee_deductions|floatformat:2 }}</th>
+        <th class="num">{{ currency }}{{ totals.net_pay|floatformat:2 }}</th>
+        <th class="num">{{ currency }}{{ totals.employer_taxes|floatformat:2 }}</th>
+        <th class="num">{{ currency }}{{ totals.total_payroll_cost|floatformat:2 }}</th>
+      </tr>
+    </tfoot>
+  </table>
+</body>
+</html>

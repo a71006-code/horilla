@@ -199,3 +199,254 @@ class ReportPdfFixesTestCase(SimpleTestCase):
         )
         self.assertNotIn("{%\n", content)
         self.assertNotIn("{% trans\n", content)
+
+    def test_fw2_pdf_populates_all_copies_with_formatted_values(self):
+        filler = TaxFormFiller()
+        row = {
+            "tax_year": 2026,
+            "employer_ein": "12-3456789",
+            "employer_state_id": "123-4567-8",
+            "employer_name": "Ali",
+            "employer_address": "1234 Market Street, Suite 400",
+            "employer_city": "San Francisco",
+            "employer_state": "CA",
+            "employer_zip": "94103",
+            "employee_ssn": "111-22-3333",
+            "employee_first_name": "Alex",
+            "employee_last_name": "Rivera",
+            "employee_address": "500 Broadway",
+            "employee_city": "Oakland",
+            "employee_state": "CA",
+            "employee_zip": "94607",
+            "box_1_wages": 25000.0,
+            "box_2_federal_income_tax": 890.0,
+            "box_3_social_security_wages": 25000.0,
+            "box_4_social_security_tax": 1550.0,
+            "box_5_medicare_wages": 25000.0,
+            "box_6_medicare_tax": 362.5,
+            "state_code": "CA",
+            "box_16_state_wages": 25000.0,
+            "box_17_state_income_tax": 302.6,
+            "box_14_label": "CASDI",
+            "box_14_amount": 325.0,
+        }
+        pdf_bytes = filler.fill_form("W2", row)
+        doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+
+        # Check CopyA (page idx 1) and CopyB (page idx 3) and CopyC (page idx 5)
+        for page_idx, prefix in ((1, "f1"), (3, "f2"), (5, "f2")):
+            values = {w.field_name: w.field_value for w in doc[page_idx].widgets()}
+            copy_name = {1: "CopyA", 3: "CopyB", 5: "CopyC"}[page_idx]
+            base = f"topmostSubform[0].{copy_name}[0].{copy_name}_Top[0]"
+            self.assertEqual(values.get(f"{base}.BoxA_ReadOrder[0].{prefix}_01[0]"), "111-22-3333")
+            self.assertEqual(values.get(f"{base}.Col_Left[0].{prefix}_02[0]"), "12-3456789")
+            self.assertIn("Ali", values.get(f"{base}.Col_Left[0].{prefix}_03[0]", ""))
+            self.assertEqual(values.get(f"{base}.Col_Left[0].FirstName_ReadOrder[0].{prefix}_05[0]"), "Alex")
+            self.assertEqual(values.get(f"{base}.Col_Left[0].LastName_ReadOrder[0].{prefix}_06[0]"), "Rivera")
+            self.assertEqual(values.get(f"{base}.Col_Right[0].Box1_ReadOrder[0].{prefix}_09[0]"), "25000.00")
+            self.assertEqual(values.get(f"{base}.Col_Right[0].{prefix}_10[0]"), "890.00")
+            self.assertEqual(values.get(f"{base}.Col_Right[0].Box3_ReadOrder[0].{prefix}_11[0]"), "25000.00")
+            self.assertEqual(values.get(f"{base}.Col_Right[0].{prefix}_12[0]"), "1550.00")
+            self.assertEqual(values.get(f"{base}.Col_Right[0].Box5_ReadOrder[0].{prefix}_13[0]"), "25000.00")
+            self.assertEqual(values.get(f"{base}.Col_Right[0].{prefix}_14[0]"), "362.50")
+            self.assertEqual(values.get(f"{base}.Col_Right[0].{prefix}_28[0]"), "CASDI 325.00")
+            self.assertEqual(values.get(f"{base}.Boxes15_ReadOrder[0].Box15_ReadOrder[0].{prefix}_31[0]"), "CA")
+            self.assertEqual(values.get(f"{base}.Boxes15_ReadOrder[0].{prefix}_32[0]"), "123-4567-8")
+            self.assertEqual(values.get(f"{base}.Box16_ReadOrder[0].{prefix}_35[0]"), "25000.00")
+            self.assertEqual(values.get(f"{base}.Box17_ReadOrder[0].{prefix}_37[0]"), "302.60")
+
+    def test_w2_w3_forms_zip_includes_filled_w2_and_w3_summary_pdf(self):
+        rf = RequestFactory()
+        request = rf.get("/report/download-w2-w3-forms?tax_year=2026")
+        user = MagicMock(is_authenticated=True, is_active=True, is_superuser=True)
+        user.has_perm.return_value = True
+        request.user = user
+        request.session = {}
+
+        fake_context = {
+            "w2_rows": [
+                {
+                    "tax_year": 2026,
+                    "employer_ein": "12-3456789",
+                    "employer_name": "Ali",
+                    "employee_first_name": "Alex",
+                    "employee_last_name": "Rivera",
+                    "box_1_wages": 25000.0,
+                    "box_2_federal_income_tax": 890.0,
+                    "box_3_social_security_wages": 25000.0,
+                    "box_4_social_security_tax": 1550.0,
+                    "box_5_medicare_wages": 25000.0,
+                    "box_6_medicare_tax": 362.5,
+                    "state_code": "CA",
+                    "box_16_state_wages": 25000.0,
+                    "box_17_state_income_tax": 302.6,
+                    "box_14_label": "CASDI",
+                    "box_14_amount": 325.0,
+                }
+            ],
+            "w3_totals": {
+                "tax_year": 2026,
+                "employer_ein": "12-3456789",
+                "employer_name": "Ali",
+                "employee_count": 1,
+                "box_1_wages": 25000.0,
+                "box_2_federal_income_tax": 890.0,
+                "box_3_social_security_wages": 25000.0,
+                "box_4_social_security_tax": 1550.0,
+                "box_5_medicare_wages": 25000.0,
+                "box_6_medicare_tax": 362.5,
+                "box_16_state_wages": 25000.0,
+                "box_17_state_income_tax": 302.6,
+            },
+        }
+
+        with patch(
+            "report.views.payroll_report._build_w2_w3_context_from_request",
+            return_value=fake_context,
+        ):
+            response = download_w2_w3_forms(request)
+
+        self.assertEqual(response.status_code, 200)
+        zf = zipfile.ZipFile(io.BytesIO(response.content))
+        names = set(zf.namelist())
+        self.assertIn("W2_Alex_Rivera.pdf", names)
+        self.assertIn("W3_Summary.pdf", names)
+        self.assertTrue(zf.read("W2_Alex_Rivera.pdf").startswith(b"%PDF-"))
+        self.assertTrue(zf.read("W3_Summary.pdf").startswith(b"%PDF-"))
+
+    def test_payroll_summary_view_and_pdf_render_totals_and_breakdowns(self):
+        from datetime import date
+        from report.views.payroll_report import payroll_summary, payroll_summary_pdf
+
+        rf = RequestFactory()
+        user = MagicMock(is_authenticated=True, is_active=True, is_superuser=True)
+        user.has_perm.return_value = True
+
+        emp = MagicMock(id=4, badge_id="PEP0004")
+        emp.get_full_name.return_value = "Alex Rivera"
+        ps = MagicMock(
+            id=27,
+            employee_id=emp,
+            basic_pay=25000.0,
+            gross_pay=25000.0,
+            deduction=3430.1,
+            net_pay=21569.9,
+            start_date=date(2026, 11, 30),
+            end_date=date(2026, 11, 30),
+            pay_head_data={
+                "allowances": [],
+                "federal_tax": 890.0,
+                "loss_of_pay": 0,
+                "pretax_deductions": [],
+                "post_tax_deductions": [],
+                "basic_pay_deductions": [],
+                "gross_pay_deductions": [],
+                "net_deductions": [],
+                "tax_deductions": [
+                    {"title": "Social Security", "amount": 1550.0, "employer_contribution_amount": 1550.0},
+                    {"title": "Medicare", "amount": 362.5, "employer_contribution_amount": 362.5},
+                    {"title": "CA Tax", "amount": 302.6, "employer_contribution_amount": 0.0},
+                    {"title": "California SDI - Employee", "amount": 325.0, "employer_contribution_amount": 0.0},
+                    {"title": "FUTA", "amount": 0.0, "employer_contribution_amount": 147.0},
+                    {"title": "CA-UI", "amount": 0.0, "employer_contribution_amount": 238.0},
+                    {"title": "CA ETT", "amount": 0.0, "employer_contribution_amount": 7.0},
+                ],
+            },
+        )
+        with patch("report.views.payroll_report._filtered_payslips_from_request", return_value=[ps]), patch(
+            "report.views.payroll_report._get_selected_company", return_value=MagicMock(company="Ali", address="1234 Market St", city="SF", state="CA", zip="94103")
+        ), patch("report.views.payroll_report.PayrollSettings") as mock_settings:
+            mock_settings.objects.first.return_value = MagicMock(currency_symbol="$")
+
+            from django.http import HttpResponse
+            from django.template.loader import get_template
+            from report.views.payroll_report import _build_payroll_summary_context
+
+            html_req = rf.get("/report/payroll-summary/")
+            html_req.user = user
+            html_req.session = MagicMock()
+            html_req.session.get.return_value = None
+            html_req.session.session_key = "test-session"
+
+            # Verify template compiles cleanly and context has exact totals/breakdowns
+            get_template("report/payroll_summary.html")
+            ctx = _build_payroll_summary_context(html_req)
+            self.assertEqual(ctx["totals"]["gross_pay"], 25000.0)
+            self.assertEqual(ctx["totals"]["employee_deductions"], 3430.1)
+            self.assertEqual(ctx["totals"]["net_pay"], 21569.9)
+            self.assertEqual(ctx["totals"]["employer_taxes"], 2304.5)
+            self.assertEqual(ctx["totals"]["total_payroll_cost"], 27304.5)
+            self.assertEqual(ctx["employee_rows"][0]["employee_name"], "Alex Rivera")
+
+            with patch("report.views.payroll_report.render") as mock_render:
+                mock_render.return_value = HttpResponse("ok")
+                html_resp = payroll_summary(html_req)
+                self.assertEqual(html_resp.status_code, 200)
+                self.assertEqual(mock_render.call_args.args[1], "report/payroll_summary.html")
+
+            pdf_req = rf.get("/report/payroll-summary-pdf/")
+            pdf_req.user = user
+            pdf_req.session = html_req.session
+            pdf_resp = payroll_summary_pdf(pdf_req)
+            self.assertEqual(pdf_resp.status_code, 200)
+            self.assertEqual(pdf_resp["Content-Type"], "application/pdf")
+            self.assertTrue(pdf_resp.content.startswith(b"%PDF-"))
+
+    def test_w2_w3_context_subtracts_pretax_deductions_and_uses_2026_ss_fallback(self):
+        from datetime import date
+        from report.forms.year_end_tax import build_w2_w3_context
+
+        payslip_qs = MagicMock()
+        payslip_qs.exists.return_value = True
+        payslip_qs.values.return_value = [
+            {
+                "id": 1,
+                "employee_id": 4,
+                "employee_id__employee_first_name": "Alex",
+                "employee_id__employee_last_name": "Rivera",
+                "employee_id__ssn": "111-22-3333",
+                "employee_id__address": "500 Broadway",
+                "employee_id__city": "Oakland",
+                "employee_id__state": "CA",
+                "employee_id__zip": "94607",
+                "start_date": date(2026, 11, 30),
+                "end_date": date(2026, 11, 30),
+                "gross_pay": 200000.0,
+                "pay_head_data": {
+                    "federal_tax": 10000.0,
+                    "pretax_deductions": [{"deduction_id": 99, "title": "401k", "amount": 5000.0}],
+                    "tax_deductions": [
+                        {"deduction_id": 101, "amount": 11439.0},
+                        {"deduction_id": 102, "amount": 2900.0},
+                        {"deduction_id": 103, "amount": 8000.0},
+                        {"deduction_id": 104, "amount": 2600.0},
+                    ],
+                },
+            }
+        ]
+        deduction_rows = [
+            {"id": 99, "title": "401k", "tax_reporting_type": None, "has_max_limit": False, "maximum_amount": None},
+            {"id": 101, "title": "Social Security", "tax_reporting_type": None, "has_max_limit": False, "maximum_amount": None},
+            {"id": 102, "title": "Medicare", "tax_reporting_type": None, "has_max_limit": False, "maximum_amount": None},
+            {"id": 103, "title": "CA Tax", "tax_reporting_type": None, "has_max_limit": False, "maximum_amount": None},
+            {"id": 104, "title": "California SDI - Employee", "tax_reporting_type": None, "has_max_limit": False, "maximum_amount": None},
+        ]
+        comp = MagicMock(
+            pk=None,
+            company="Ali",
+            address="1234 Market St",
+            city="San Francisco",
+            state="CA",
+            zip="94103",
+            company_registration_number="12-3456789",
+        )
+        with patch("report.forms.year_end_tax.Deduction") as mock_ded:
+            mock_ded.objects.filter.return_value.values.return_value = deduction_rows
+            ctx = build_w2_w3_context(payslip_qs, company=comp, year=2026)
+
+        row = ctx["w2_rows"][0]
+        self.assertEqual(row["box_1_wages"], 195000.0)
+        self.assertEqual(row["box_3_social_security_wages"], 184500.0)
+        self.assertEqual(row["box_5_medicare_wages"], 200000.0)
+        self.assertEqual(row["box_16_state_wages"], 195000.0)
+        self.assertEqual(row["box_14_amount"], 2600.0)

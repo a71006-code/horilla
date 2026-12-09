@@ -348,7 +348,15 @@
             </form>
 
 
-            <!-- Export Button -->
+            <!-- Payroll Summary & Export Buttons -->
+            <button type="button" id="payroll-summary-btn" class="oh-btn oh-btn--light me-2" style="margin-top: 10px;">
+                <ion-icon name="stats-chart-outline" class="mr-1"></ion-icon>
+                {% trans "Payroll Summary" %}
+            </button>
+            <button type="button" id="payroll-summary-pdf-btn" class="oh-btn oh-btn--light me-2" style="margin-top: 10px;">
+                <ion-icon name="document-text-outline" class="mr-1"></ion-icon>
+                {% trans "Summary PDF" %}
+            </button>
             <button id="export-btn" class="oh-btn oh-btn--secondary" style="margin-top: 10px;">
                 <ion-icon name="download-outline" class="mr-1 md hydrated" role="img" aria-label="download"></ion-icon>
                 {% trans "Export Table" %}
@@ -799,6 +807,17 @@
         $("#model-select").on("change", function () {
             let selectedModel = $(this).val();
             loadPivotData(selectedModel); // Reload pivot data with selected model
+        });
+        // Payroll Summary Buttons
+        $("#payroll-summary-btn").on("click", function (e) {
+            e.preventDefault();
+            const formData = $("#filterForm").serialize();
+            window.location.href = `{% url 'payroll-summary' %}?${formData}`;
+        });
+        $("#payroll-summary-pdf-btn").on("click", function (e) {
+            e.preventDefault();
+            const formData = $("#filterForm").serialize();
+            window.location.href = `{% url 'payroll-summary-pdf' %}?${formData}`;
         });
         // Download Tax Forms Button
         $("#download-tax-forms-btn").on("click", function (e) {

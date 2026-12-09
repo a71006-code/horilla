@@ -1268,6 +1268,18 @@ if apps.is_installed("payroll"):
                 w3_pdf = None
             if w3_pdf:
                 zf.writestr("W3.pdf", w3_pdf)
+            elif zf.namelist():
+                from django.template.loader import render_to_string
+                from xhtml2pdf import pisa
+
+                w3_html = render_to_string(
+                    "report/w3_summary_pdf.html",
+                    {"w3": context.get("w3_totals", {})},
+                )
+                w3_buffer = io.BytesIO()
+                w3_status = pisa.CreatePDF(w3_html, dest=w3_buffer)
+                if not w3_status.err and w3_buffer.getvalue().startswith(b"%PDF-"):
+                    zf.writestr("W3_Summary.pdf", w3_buffer.getvalue())
 
             if not zf.namelist():
                 from report.forms.year_end_tax import generate_w2_csv, generate_w3_csv
@@ -1281,4 +1293,226 @@ if apps.is_installed("payroll"):
 
         response = HttpResponse(zip_buffer.getvalue(), content_type="application/zip")
         response["Content-Disposition"] = 'attachment; filename="w2_w3_forms.zip"'
+        return response
+
+    def _filtered_payslips_from_request(request):
+        if request.user.has_perm("payroll.view_payslip"):
+            qs = Payslip.objects.all()
+        else:
+            qs = Payslip.objects.filter(employee_id__employee_user_id=request.user)
+
+        selected_company = request.session.get("selected_company")
+        if selected_company and selected_company != "all":
+            qs = qs.filter(
+                employee_id__employee_work_info__company_id=selected_company
+            )
+
+        if employee_id := [eid for eid in request.GET.getlist("employee_id") if eid]:
+            qs = qs.filter(employee_id__id__in=employee_id)
+        if status := request.GET.get("status"):
+            qs = qs.filter(status=status)
+        if group_name := request.GET.get("group_name"):
+            qs = qs.filter(group_name=group_name)
+
+        filter_bounds = (
+            ("start_date_from", "start_date__gte", parse_date),
+            ("start_date_till", "start_date__lte", parse_date),
+            ("end_date_from", "end_date__gte", parse_date),
+            ("end_date_till", "end_date__lte", parse_date),
+        )
+        for param, lookup, parser in filter_bounds:
+            parsed = parser(request.GET.get(param, ""))
+            if parsed:
+                qs = qs.filter(**{lookup: parsed})
+
+        for param in (
+            "gross_pay__gte",
+            "gross_pay__lte",
+            "deduction__gte",
+            "deduction__lte",
+            "net_pay__gte",
+            "net_pay__lte",
+        ):
+            val = request.GET.get(param)
+            if val not in (None, ""):
+                qs = qs.filter(**{param: val})
+
+        return qs.select_related("employee_id").order_by(
+            "employee_id__employee_last_name",
+            "employee_id__employee_first_name",
+            "start_date",
+            "id",
+        )
+
+    def _build_payroll_summary_context(request):
+        from collections import OrderedDict
+        from payroll.views.views import _extract_employer_contributions
+
+        payslips = _filtered_payslips_from_request(request)
+        comp = _get_selected_company(request) or Company.objects.filter(hq=True).first() or Company.objects.first()
+
+        company_name = getattr(comp, "company", "Horilla HR") if comp else "Horilla HR"
+        company_address = ", ".join(
+            part for part in [
+                getattr(comp, "address", "") if comp else "",
+                getattr(comp, "city", "") if comp else "",
+                getattr(comp, "state", "") if comp else "",
+                getattr(comp, "zip", "") if comp else "",
+            ] if part
+        )
+        currency = getattr(PayrollSettings.objects.first(), "currency_symbol", "$") or "$"
+
+        employee_map = OrderedDict()
+        emp_deduction_breakdown = OrderedDict()
+        employer_tax_breakdown = OrderedDict()
+
+        totals = {
+            "employee_count": 0,
+            "payslip_count": 0,
+            "basic_pay": 0.0,
+            "allowances": 0.0,
+            "gross_pay": 0.0,
+            "employee_deductions": 0.0,
+            "net_pay": 0.0,
+            "employer_taxes": 0.0,
+            "total_payroll_cost": 0.0,
+        }
+        min_start = None
+        max_end = None
+
+        for ps in payslips:
+            ph = ps.pay_head_data or {}
+            basic_pay = float(ps.basic_pay or 0.0)
+            gross_pay = float(ps.gross_pay or 0.0)
+            deductions = float(ps.deduction or 0.0)
+            net_pay = float(ps.net_pay or 0.0)
+            allowances_total = sum(float(a.get("amount") or 0.0) for a in (ph.get("allowances") or []))
+
+            employer_items, employer_total = _extract_employer_contributions(ph)
+            for item in employer_items:
+                title = item.get("title") or "Other Employer Tax"
+                employer_tax_breakdown[title] = round(
+                    employer_tax_breakdown.get(title, 0.0) + float(item.get("amount") or 0.0), 2
+                )
+
+            federal_tax = float(ph.get("federal_tax") or 0.0)
+            if federal_tax > 0:
+                emp_deduction_breakdown["Federal Tax"] = round(
+                    emp_deduction_breakdown.get("Federal Tax", 0.0) + federal_tax, 2
+                )
+            loss_of_pay = float(ph.get("loss_of_pay") or 0.0)
+            if loss_of_pay > 0:
+                emp_deduction_breakdown["Loss of Pay"] = round(
+                    emp_deduction_breakdown.get("Loss of Pay", 0.0) + loss_of_pay, 2
+                )
+            for list_key in (
+                "basic_pay_deductions",
+                "gross_pay_deductions",
+                "pretax_deductions",
+                "post_tax_deductions",
+                "tax_deductions",
+                "net_deductions",
+            ):
+                for d_item in ph.get(list_key) or []:
+                    amt = float(d_item.get("amount") or 0.0)
+                    if amt > 0:
+                        title = d_item.get("title") or "Deduction"
+                        emp_deduction_breakdown[title] = round(
+                            emp_deduction_breakdown.get(title, 0.0) + amt, 2
+                        )
+
+            emp = ps.employee_id
+            emp_id = emp.id
+            if emp_id not in employee_map:
+                employee_map[emp_id] = {
+                    "employee_name": emp.get_full_name(),
+                    "badge_id": getattr(emp, "badge_id", "") or "",
+                    "payslip_count": 0,
+                    "basic_pay": 0.0,
+                    "allowances": 0.0,
+                    "gross_pay": 0.0,
+                    "deductions": 0.0,
+                    "net_pay": 0.0,
+                    "employer_taxes": 0.0,
+                    "total_cost": 0.0,
+                }
+            erow = employee_map[emp_id]
+            erow["payslip_count"] += 1
+            erow["basic_pay"] = round(erow["basic_pay"] + basic_pay, 2)
+            erow["allowances"] = round(erow["allowances"] + allowances_total, 2)
+            erow["gross_pay"] = round(erow["gross_pay"] + gross_pay, 2)
+            erow["deductions"] = round(erow["deductions"] + deductions, 2)
+            erow["net_pay"] = round(erow["net_pay"] + net_pay, 2)
+            erow["employer_taxes"] = round(erow["employer_taxes"] + employer_total, 2)
+            erow["total_cost"] = round(erow["gross_pay"] + erow["employer_taxes"], 2)
+
+            totals["payslip_count"] += 1
+            totals["basic_pay"] = round(totals["basic_pay"] + basic_pay, 2)
+            totals["allowances"] = round(totals["allowances"] + allowances_total, 2)
+            totals["gross_pay"] = round(totals["gross_pay"] + gross_pay, 2)
+            totals["employee_deductions"] = round(totals["employee_deductions"] + deductions, 2)
+            totals["net_pay"] = round(totals["net_pay"] + net_pay, 2)
+            totals["employer_taxes"] = round(totals["employer_taxes"] + employer_total, 2)
+
+            if ps.start_date and (min_start is None or ps.start_date < min_start):
+                min_start = ps.start_date
+            if ps.end_date and (max_end is None or ps.end_date > max_end):
+                max_end = ps.end_date
+
+        totals["employee_count"] = len(employee_map)
+        totals["total_payroll_cost"] = round(totals["gross_pay"] + totals["employer_taxes"], 2)
+
+        req_start = request.GET.get("start_date_from")
+        req_end = request.GET.get("end_date_till") or request.GET.get("start_date_till")
+        if req_start and req_end:
+            period_label = f"{req_start} to {req_end}"
+        elif min_start and max_end:
+            period_label = f"{min_start.isoformat()} to {max_end.isoformat()}"
+        else:
+            period_label = "All Periods"
+
+        return {
+            "company_name": company_name,
+            "company_address": company_address,
+            "currency": currency,
+            "period_label": period_label,
+            "totals": totals,
+            "employee_rows": list(employee_map.values()),
+            "employee_deduction_breakdown": [
+                {"title": k, "amount": v} for k, v in emp_deduction_breakdown.items()
+            ],
+            "employer_tax_breakdown": [
+                {"title": k, "amount": v} for k, v in employer_tax_breakdown.items()
+            ],
+            "query_string": request.GET.urlencode(),
+        }
+
+    @login_required
+    @permission_required(perm="payroll.view_payslip")
+    @never_cache
+    def payroll_summary(request):
+        context = _build_payroll_summary_context(request)
+        return render(request, "report/payroll_summary.html", context)
+
+    @login_required
+    @permission_required(perm="payroll.view_payslip")
+    @never_cache
+    def payroll_summary_pdf(request):
+        import io
+        import re
+        from django.http import HttpResponse
+        from django.template.loader import render_to_string
+        from xhtml2pdf import pisa
+
+        context = _build_payroll_summary_context(request)
+        html_string = render_to_string("report/payroll_summary_pdf.html", context)
+        pdf_buffer = io.BytesIO()
+        status = pisa.CreatePDF(html_string, dest=pdf_buffer)
+        if status.err:
+            return HttpResponse("Error generating Payroll Summary PDF", status=500)
+
+        safe_company = re.sub(r"[^A-Za-z0-9_-]+", "_", context["company_name"]).strip("_") or "Company"
+        filename = f"Payroll_Summary_{safe_company}.pdf"
+        response = HttpResponse(pdf_buffer.getvalue(), content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
         return response

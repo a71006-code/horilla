@@ -1,0 +1,119 @@
+{% load i18n %}
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>{% trans "Form W-3 Transmittal Summary" %} - {{ w3.tax_year }}</title>
+  <style>
+    @page { size: letter; margin: 0.6in; }
+    body { font-family: Helvetica, Arial, sans-serif; font-size: 10pt; color: #1f2937; }
+    .header { width: 100%; border-bottom: 2px solid #1d4ed8; padding-bottom: 10px; margin-bottom: 14px; }
+    .title { font-size: 16pt; font-weight: bold; color: #111827; }
+    .subtitle { font-size: 9.5pt; color: #4b5563; margin-top: 4px; }
+    .note { background-color: #eff6ff; border: 1px solid #bfdbfe; padding: 8px 10px; font-size: 8.5pt; color: #1e3a8a; margin-bottom: 14px; }
+    table.data { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+    table.data th { background-color: #f3f4f6; text-align: left; padding: 7px 8px; border: 1px solid #d1d5db; font-size: 9.5pt; }
+    table.data td { padding: 7px 8px; border: 1px solid #e5e7eb; font-size: 9.5pt; }
+    .num { text-align: right; }
+    .label { color: #6b7280; font-size: 8.5pt; }
+    .value { font-weight: bold; color: #111827; }
+  </style>
+</head>
+<body>
+  <table class="header">
+    <tr>
+      <td>
+        <div class="title">{% trans "Form W-3 Summary (Transmittal of Wage and Tax Statements)" %}</div>
+        <div class="subtitle">{% trans "Tax Year" %}: {{ w3.tax_year }} | {% trans "Total Forms W-2 Attached" %}: {{ w3.employee_count|default:0 }}</div>
+      </td>
+      <td style="text-align: right;">
+        <div class="value">{{ w3.employer_name }}</div>
+        <div class="label">{% trans "EIN" %}: {{ w3.employer_ein }}</div>
+      </td>
+    </tr>
+  </table>
+
+  <div class="note">
+    {% trans "Generated from year-end payroll records because official IRS Form W-3 PDF template (fw3.pdf) is not bundled. Use these totals alongside W3.csv when filing Form W-3." %}
+  </div>
+
+  <table class="data">
+    <thead>
+      <tr>
+        <th style="width: 50%;">{% trans "Employer Information (Boxes c–f)" %}</th>
+        <th style="width: 50%;">{% trans "Filing Metadata" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          <div><span class="label">{% trans "Employer Name" %}:</span> <span class="value">{{ w3.employer_name }}</span></div>
+          <div><span class="label">{% trans "Address" %}:</span> {{ w3.employer_address }}</div>
+          <div>{{ w3.employer_city }}{% if w3.employer_state %}, {{ w3.employer_state }}{% endif %} {{ w3.employer_zip }}</div>
+        </td>
+        <td>
+          <div><span class="label">{% trans "Tax Year" %}:</span> <span class="value">{{ w3.tax_year }}</span></div>
+          <div><span class="label">{% trans "Box b — Kind of Payer / Employer" %}:</span> 941</div>
+          <div><span class="label">{% trans "Box c — Total Number of Forms W-2" %}:</span> <span class="value">{{ w3.employee_count|default:0 }}</span></div>
+          <div><span class="label">{% trans "Box e — Employer EIN" %}:</span> <span class="value">{{ w3.employer_ein }}</span></div>
+          {% if w3.employer_state_id %}
+          <div><span class="label">{% trans "Box 15 — Employer State ID" %}:</span> <span class="value">{{ w3.employer_state_id }}</span></div>
+          {% endif %}
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <table class="data">
+    <thead>
+      <tr>
+        <th>{% trans "W-3 Box" %}</th>
+        <th>{% trans "Description" %}</th>
+        <th class="num">{% trans "Amount" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>{% trans "Box 1" %}</td>
+        <td>{% trans "Wages, tips, other compensation" %}</td>
+        <td class="num">${{ w3.box_1_wages|default:0|floatformat:2 }}</td>
+      </tr>
+      <tr>
+        <td>{% trans "Box 2" %}</td>
+        <td>{% trans "Federal income tax withheld" %}</td>
+        <td class="num">${{ w3.box_2_federal_income_tax|default:0|floatformat:2 }}</td>
+      </tr>
+      <tr>
+        <td>{% trans "Box 3" %}</td>
+        <td>{% trans "Social security wages" %}</td>
+        <td class="num">${{ w3.box_3_social_security_wages|default:0|floatformat:2 }}</td>
+      </tr>
+      <tr>
+        <td>{% trans "Box 4" %}</td>
+        <td>{% trans "Social security tax withheld" %}</td>
+        <td class="num">${{ w3.box_4_social_security_tax|default:0|floatformat:2 }}</td>
+      </tr>
+      <tr>
+        <td>{% trans "Box 5" %}</td>
+        <td>{% trans "Medicare wages and tips" %}</td>
+        <td class="num">${{ w3.box_5_medicare_wages|default:0|floatformat:2 }}</td>
+      </tr>
+      <tr>
+        <td>{% trans "Box 6" %}</td>
+        <td>{% trans "Medicare tax withheld" %}</td>
+        <td class="num">${{ w3.box_6_medicare_tax|default:0|floatformat:2 }}</td>
+      </tr>
+      <tr>
+        <td>{% trans "Box 16" %}</td>
+        <td>{% trans "State wages, tips, etc." %}</td>
+        <td class="num">${{ w3.box_16_state_wages|default:0|floatformat:2 }}</td>
+      </tr>
+      <tr>
+        <td>{% trans "Box 17" %}</td>
+        <td>{% trans "State income tax" %}</td>
+        <td class="num">${{ w3.box_17_state_income_tax|default:0|floatformat:2 }}</td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+</html>

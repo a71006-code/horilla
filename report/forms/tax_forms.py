@@ -289,31 +289,126 @@ class TaxFormFiller:
              "grand_total_pit_withheld": "Grand Total PIT Withheld",
          },
         "W2": {
-            "tax_year": "tax_year",
-            "employer_ein": "employer_ein",
-            "employer_name": "employer_name",
-            "employer_address": "employer_address",
-            "employer_city": "employer_city",
-            "employer_state": "employer_state",
-            "employer_zip": "employer_zip",
-            "employee_ssn": "employee_ssn",
-            "employee_first_name": "employee_first_name",
-            "employee_last_name": "employee_last_name",
-            "employee_address": "employee_address",
-            "employee_city": "employee_city",
-            "employee_state": "employee_state",
-            "employee_zip": "employee_zip",
-            "box_1_wages": "box_1_wages",
-            "box_2_federal_income_tax": "box_2_federal_income_tax",
-            "box_3_social_security_wages": "box_3_social_security_wages",
-            "box_4_social_security_tax": "box_4_social_security_tax",
-            "box_5_medicare_wages": "box_5_medicare_wages",
-            "box_6_medicare_tax": "box_6_medicare_tax",
-            "state_code": "state_code",
-            "box_16_state_wages": "box_16_state_wages",
-            "box_17_state_income_tax": "box_17_state_income_tax",
-            "box_14_label": "box_14_label",
-            "box_14_amount": "box_14_amount",
+            # IRS Form W-2 (fw2.pdf): populate Top slot across CopyA, Copy1, CopyB, CopyC, Copy2, CopyD
+            "employee_ssn": tuple(
+                f"topmostSubform[0].{copy}[0].{copy}_Top[0].BoxA_ReadOrder[0].{prefix}_01[0]"
+                for copy, prefix in [
+                    ("CopyA", "f1"), ("Copy1", "f2"), ("CopyB", "f2"),
+                    ("CopyC", "f2"), ("Copy2", "f2"), ("CopyD", "f2"),
+                ]
+            ),
+            "employer_ein": tuple(
+                f"topmostSubform[0].{copy}[0].{copy}_Top[0].Col_Left[0].{prefix}_02[0]"
+                for copy, prefix in [
+                    ("CopyA", "f1"), ("Copy1", "f2"), ("CopyB", "f2"),
+                    ("CopyC", "f2"), ("Copy2", "f2"), ("CopyD", "f2"),
+                ]
+            ),
+            "employer_name_address": tuple(
+                f"topmostSubform[0].{copy}[0].{copy}_Top[0].Col_Left[0].{prefix}_03[0]"
+                for copy, prefix in [
+                    ("CopyA", "f1"), ("Copy1", "f2"), ("CopyB", "f2"),
+                    ("CopyC", "f2"), ("Copy2", "f2"), ("CopyD", "f2"),
+                ]
+            ),
+            "employee_first_name": tuple(
+                f"topmostSubform[0].{copy}[0].{copy}_Top[0].Col_Left[0].FirstName_ReadOrder[0].{prefix}_05[0]"
+                for copy, prefix in [
+                    ("CopyA", "f1"), ("Copy1", "f2"), ("CopyB", "f2"),
+                    ("CopyC", "f2"), ("Copy2", "f2"), ("CopyD", "f2"),
+                ]
+            ),
+            "employee_last_name": tuple(
+                f"topmostSubform[0].{copy}[0].{copy}_Top[0].Col_Left[0].LastName_ReadOrder[0].{prefix}_06[0]"
+                for copy, prefix in [
+                    ("CopyA", "f1"), ("Copy1", "f2"), ("CopyB", "f2"),
+                    ("CopyC", "f2"), ("Copy2", "f2"), ("CopyD", "f2"),
+                ]
+            ),
+            "employee_address_full": tuple(
+                f"topmostSubform[0].{copy}[0].{copy}_Top[0].Col_Left[0].{prefix}_08[0]"
+                for copy, prefix in [
+                    ("CopyA", "f1"), ("Copy1", "f2"), ("CopyB", "f2"),
+                    ("CopyC", "f2"), ("Copy2", "f2"), ("CopyD", "f2"),
+                ]
+            ),
+            "box_1_wages": tuple(
+                f"topmostSubform[0].{copy}[0].{copy}_Top[0].Col_Right[0].Box1_ReadOrder[0].{prefix}_09[0]"
+                for copy, prefix in [
+                    ("CopyA", "f1"), ("Copy1", "f2"), ("CopyB", "f2"),
+                    ("CopyC", "f2"), ("Copy2", "f2"), ("CopyD", "f2"),
+                ]
+            ),
+            "box_2_federal_income_tax": tuple(
+                f"topmostSubform[0].{copy}[0].{copy}_Top[0].Col_Right[0].{prefix}_10[0]"
+                for copy, prefix in [
+                    ("CopyA", "f1"), ("Copy1", "f2"), ("CopyB", "f2"),
+                    ("CopyC", "f2"), ("Copy2", "f2"), ("CopyD", "f2"),
+                ]
+            ),
+            "box_3_social_security_wages": tuple(
+                f"topmostSubform[0].{copy}[0].{copy}_Top[0].Col_Right[0].Box3_ReadOrder[0].{prefix}_11[0]"
+                for copy, prefix in [
+                    ("CopyA", "f1"), ("Copy1", "f2"), ("CopyB", "f2"),
+                    ("CopyC", "f2"), ("Copy2", "f2"), ("CopyD", "f2"),
+                ]
+            ),
+            "box_4_social_security_tax": tuple(
+                f"topmostSubform[0].{copy}[0].{copy}_Top[0].Col_Right[0].{prefix}_12[0]"
+                for copy, prefix in [
+                    ("CopyA", "f1"), ("Copy1", "f2"), ("CopyB", "f2"),
+                    ("CopyC", "f2"), ("Copy2", "f2"), ("CopyD", "f2"),
+                ]
+            ),
+            "box_5_medicare_wages": tuple(
+                f"topmostSubform[0].{copy}[0].{copy}_Top[0].Col_Right[0].Box5_ReadOrder[0].{prefix}_13[0]"
+                for copy, prefix in [
+                    ("CopyA", "f1"), ("Copy1", "f2"), ("CopyB", "f2"),
+                    ("CopyC", "f2"), ("Copy2", "f2"), ("CopyD", "f2"),
+                ]
+            ),
+            "box_6_medicare_tax": tuple(
+                f"topmostSubform[0].{copy}[0].{copy}_Top[0].Col_Right[0].{prefix}_14[0]"
+                for copy, prefix in [
+                    ("CopyA", "f1"), ("Copy1", "f2"), ("CopyB", "f2"),
+                    ("CopyC", "f2"), ("Copy2", "f2"), ("CopyD", "f2"),
+                ]
+            ),
+            "box_14_text": tuple(
+                f"topmostSubform[0].{copy}[0].{copy}_Top[0].Col_Right[0].{prefix}_28[0]"
+                for copy, prefix in [
+                    ("CopyA", "f1"), ("Copy1", "f2"), ("CopyB", "f2"),
+                    ("CopyC", "f2"), ("Copy2", "f2"), ("CopyD", "f2"),
+                ]
+            ),
+            "state_code": tuple(
+                f"topmostSubform[0].{copy}[0].{copy}_Top[0].Boxes15_ReadOrder[0].Box15_ReadOrder[0].{prefix}_31[0]"
+                for copy, prefix in [
+                    ("CopyA", "f1"), ("Copy1", "f2"), ("CopyB", "f2"),
+                    ("CopyC", "f2"), ("Copy2", "f2"), ("CopyD", "f2"),
+                ]
+            ),
+            "employer_state_id": tuple(
+                f"topmostSubform[0].{copy}[0].{copy}_Top[0].Boxes15_ReadOrder[0].{prefix}_32[0]"
+                for copy, prefix in [
+                    ("CopyA", "f1"), ("Copy1", "f2"), ("CopyB", "f2"),
+                    ("CopyC", "f2"), ("Copy2", "f2"), ("CopyD", "f2"),
+                ]
+            ),
+            "box_16_state_wages": tuple(
+                f"topmostSubform[0].{copy}[0].{copy}_Top[0].Box16_ReadOrder[0].{prefix}_35[0]"
+                for copy, prefix in [
+                    ("CopyA", "f1"), ("Copy1", "f2"), ("CopyB", "f2"),
+                    ("CopyC", "f2"), ("Copy2", "f2"), ("CopyD", "f2"),
+                ]
+            ),
+            "box_17_state_income_tax": tuple(
+                f"topmostSubform[0].{copy}[0].{copy}_Top[0].Box17_ReadOrder[0].{prefix}_37[0]"
+                for copy, prefix in [
+                    ("CopyA", "f1"), ("Copy1", "f2"), ("CopyB", "f2"),
+                    ("CopyC", "f2"), ("Copy2", "f2"), ("CopyD", "f2"),
+                ]
+            ),
         },
         "W3": {
             "tax_year": "tax_year",
@@ -374,6 +469,60 @@ class TaxFormFiller:
     def get_template_filename(cls, form_type):
         return f"f{str(form_type).lower()}.pdf"
 
+    @staticmethod
+    def _prepare_w2_data(data):
+        prepared = dict(data or {})
+
+        def _join_address(name, street, city, state, postal_code):
+            city_state = ", ".join(part for part in [str(city or "").strip(), str(state or "").strip()] if part)
+            tail = " ".join(part for part in [city_state, str(postal_code or "").strip()] if part)
+            lines = [str(line or "").strip() for line in [name, street, tail] if str(line or "").strip()]
+            return "\n".join(lines)
+
+        if "employer_name_address" not in prepared:
+            prepared["employer_name_address"] = _join_address(
+                prepared.get("employer_name"),
+                prepared.get("employer_address"),
+                prepared.get("employer_city"),
+                prepared.get("employer_state"),
+                prepared.get("employer_zip"),
+            )
+
+        if "employee_address_full" not in prepared:
+            prepared["employee_address_full"] = _join_address(
+                None,
+                prepared.get("employee_address"),
+                prepared.get("employee_city"),
+                prepared.get("employee_state"),
+                prepared.get("employee_zip"),
+            )
+
+        if "box_14_text" not in prepared:
+            label = str(prepared.get("box_14_label") or "CASDI").strip()
+            try:
+                amt = float(prepared.get("box_14_amount") or 0)
+            except (TypeError, ValueError):
+                amt = 0.0
+            prepared["box_14_text"] = f"{label} {amt:.2f}" if amt > 0 else ""
+
+        for key in (
+            "box_1_wages",
+            "box_2_federal_income_tax",
+            "box_3_social_security_wages",
+            "box_4_social_security_tax",
+            "box_5_medicare_wages",
+            "box_6_medicare_tax",
+            "box_16_state_wages",
+            "box_17_state_income_tax",
+        ):
+            if key in prepared and prepared[key] not in (None, ""):
+                try:
+                    prepared[key] = f"{float(prepared[key]):.2f}"
+                except (TypeError, ValueError):
+                    pass
+
+        return prepared
+
     def fill_form(self, form_type, data):
         """
         Fills a PDF form of the specified type with the provided data.
@@ -391,6 +540,8 @@ class TaxFormFiller:
         try:
             doc = fitz.open(form_path)
             mapping = self.FORM_MAPPINGS.get(form_type, {})
+            if form_type == "W2":
+                data = self._prepare_w2_data(data)
             
             # Helper for DE9 amount formatting
             def format_de9_amount(val):
@@ -420,7 +571,12 @@ class TaxFormFiller:
                     # Strategy 2: Mapping Match
                     if val_to_set is None:
                         for internal_key, pdf_key in mapping.items():
-                            if pdf_key == field_name and internal_key in data:
+                            matches = (
+                                field_name in pdf_key
+                                if isinstance(pdf_key, (list, tuple, set))
+                                else pdf_key == field_name
+                            )
+                            if matches and internal_key in data:
                                 val_to_set = data[internal_key]
                                 break
                     

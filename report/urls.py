@@ -70,6 +70,8 @@ if apps.is_installed("payroll"):
                 "payroll-report", payroll_report.payroll_report, name="payroll-report"
             ),
             path("payroll-pivot", payroll_report.payroll_pivot, name="payroll-pivot"),
+            path("payroll-summary/", payroll_report.payroll_summary, name="payroll-summary"),
+            path("payroll-summary-pdf/", payroll_report.payroll_summary_pdf, name="payroll-summary-pdf"),
             path("ca-quarterly-worksheet/", ca_quarterly_worksheet, name="ca-quarterly-worksheet"),
             path("ca-annual-worksheet/", ca_annual_worksheet, name="ca-annual-worksheet"),
             path("ca-de9c-reconciliation/", ca_de9c_reconciliation, name="ca-de9c-reconciliation"),
