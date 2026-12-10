@@ -255,7 +255,54 @@ class ReportPdfFixesTestCase(SimpleTestCase):
             self.assertEqual(values.get(f"{base}.Box16_ReadOrder[0].{prefix}_35[0]"), "25000.00")
             self.assertEqual(values.get(f"{base}.Box17_ReadOrder[0].{prefix}_37[0]"), "302.60")
 
-    def test_w2_w3_forms_zip_includes_filled_w2_and_w3_summary_pdf(self):
+    def test_fw3_pdf_populates_all_boxes_and_checkboxes(self):
+        filler = TaxFormFiller()
+        w3_totals = {
+            "tax_year": 2026,
+            "employer_ein": "12-3456789",
+            "employer_state_id": "123-4567-8",
+            "employer_name": "Ali",
+            "employer_address": "1234 Market Street, Suite 400",
+            "employer_city": "San Francisco",
+            "employer_state": "CA",
+            "employer_zip": "94103",
+            "employee_count": 1,
+            "state_code": "CA",
+            "box_1_wages": 25000.0,
+            "box_2_federal_income_tax": 890.0,
+            "box_3_social_security_wages": 25000.0,
+            "box_4_social_security_tax": 1550.0,
+            "box_5_medicare_wages": 25000.0,
+            "box_6_medicare_tax": 362.5,
+            "box_16_state_wages": 25000.0,
+            "box_17_state_income_tax": 302.6,
+            "employer_contact_person": "Jane Doe",
+            "employer_phone": "415-555-0100",
+        }
+        pdf_bytes = filler.fill_form("W3", w3_totals)
+        doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+        values = {w.field_name: w.field_value for w in doc[1].widgets()}
+
+        self.assertEqual(values.get("topmostSubform[0].Page1[0].bKind_ReadOrder[0].b941[0].c1_1[0]"), "1")
+        self.assertEqual(values.get("topmostSubform[0].Page1[0].bKindOfEmployer_ReadOrder[0].EmployerCheckboxes[0].None[0].c1_2[0]"), "1")
+        self.assertEqual(values.get("topmostSubform[0].Page1[0].BoxesC-H[0].f1_02[0]"), "1")
+        self.assertEqual(values.get("topmostSubform[0].Page1[0].BoxesC-H[0].f1_04[0]"), "12-3456789")
+        self.assertEqual(values.get("topmostSubform[0].Page1[0].BoxesC-H[0].f1_05[0]"), "Ali")
+        self.assertIn("1234 Market Street", values.get("topmostSubform[0].Page1[0].BoxesC-H[0].f1_06[0]", ""))
+        self.assertEqual(values.get("topmostSubform[0].Page1[0].Boxes1-14[0].f1_08[0]"), "25000.00")
+        self.assertEqual(values.get("topmostSubform[0].Page1[0].Boxes1-14[0].f1_09[0]"), "890.00")
+        self.assertEqual(values.get("topmostSubform[0].Page1[0].Boxes1-14[0].f1_10[0]"), "25000.00")
+        self.assertEqual(values.get("topmostSubform[0].Page1[0].Boxes1-14[0].f1_11[0]"), "1550.00")
+        self.assertEqual(values.get("topmostSubform[0].Page1[0].Boxes1-14[0].f1_12[0]"), "25000.00")
+        self.assertEqual(values.get("topmostSubform[0].Page1[0].Boxes1-14[0].f1_13[0]"), "362.50")
+        self.assertEqual(values.get("topmostSubform[0].Page1[0].f1_23[0]"), "CA")
+        self.assertEqual(values.get("topmostSubform[0].Page1[0].f1_24[0]"), "123-4567-8")
+        self.assertEqual(values.get("topmostSubform[0].Page1[0].f1_25[0]"), "25000.00")
+        self.assertEqual(values.get("topmostSubform[0].Page1[0].f1_26[0]"), "302.60")
+        self.assertEqual(values.get("topmostSubform[0].Page1[0].f1_29[0]"), "Jane Doe")
+        self.assertEqual(values.get("topmostSubform[0].Page1[0].f1_30[0]"), "415-555-0100")
+
+    def test_w2_w3_forms_zip_includes_filled_w2_and_w3_pdf(self):
         rf = RequestFactory()
         request = rf.get("/report/download-w2-w3-forms?tax_year=2026")
         user = MagicMock(is_authenticated=True, is_active=True, is_superuser=True)
@@ -289,6 +336,7 @@ class ReportPdfFixesTestCase(SimpleTestCase):
                 "employer_ein": "12-3456789",
                 "employer_name": "Ali",
                 "employee_count": 1,
+                "state_code": "CA",
                 "box_1_wages": 25000.0,
                 "box_2_federal_income_tax": 890.0,
                 "box_3_social_security_wages": 25000.0,
@@ -303,16 +351,53 @@ class ReportPdfFixesTestCase(SimpleTestCase):
         with patch(
             "report.views.payroll_report._build_w2_w3_context_from_request",
             return_value=fake_context,
-        ):
+        ), patch("report.views.payroll_report._get_payroll_settings", return_value=None):
             response = download_w2_w3_forms(request)
 
         self.assertEqual(response.status_code, 200)
         zf = zipfile.ZipFile(io.BytesIO(response.content))
         names = set(zf.namelist())
         self.assertIn("W2_Alex_Rivera.pdf", names)
-        self.assertIn("W3_Summary.pdf", names)
+        self.assertIn("W3.pdf", names)
         self.assertTrue(zf.read("W2_Alex_Rivera.pdf").startswith(b"%PDF-"))
-        self.assertTrue(zf.read("W3_Summary.pdf").startswith(b"%PDF-"))
+        self.assertTrue(zf.read("W3.pdf").startswith(b"%PDF-"))
+
+        w3_doc = fitz.open(stream=zf.read("W3.pdf"), filetype="pdf")
+        w3_values = {w.field_name: w.field_value for w in w3_doc[1].widgets()}
+        self.assertEqual(w3_values.get("topmostSubform[0].Page1[0].Boxes1-14[0].f1_08[0]"), "25000.00")
+        self.assertEqual(w3_values.get("topmostSubform[0].Page1[0].Boxes1-14[0].f1_09[0]"), "890.00")
+
+    def test_w2_w3_forms_zip_includes_w3_summary_pdf_when_fw3_missing(self):
+        rf = RequestFactory()
+        request = rf.get("/report/download-w2-w3-forms?tax_year=2026")
+        user = MagicMock(is_authenticated=True, is_active=True, is_superuser=True)
+        user.has_perm.return_value = True
+        request.user = user
+        request.session = {}
+
+        fake_context = {
+            "w2_rows": [{"tax_year": 2026, "employee_first_name": "Alex", "employee_last_name": "Rivera", "box_1_wages": 25000.0}],
+            "w3_totals": {"tax_year": 2026, "employer_name": "Ali", "employee_count": 1, "box_1_wages": 25000.0},
+        }
+        orig_fill = TaxFormFiller.fill_form
+
+        def fake_fill(self, form_type, data):
+            if form_type == "W3":
+                raise FileNotFoundError("missing fw3")
+            return orig_fill(self, form_type, data)
+
+        with patch(
+            "report.views.payroll_report._build_w2_w3_context_from_request",
+            return_value=fake_context,
+        ), patch("report.views.payroll_report._get_payroll_settings", return_value=None), patch.object(
+            TaxFormFiller, "fill_form", new=fake_fill
+        ):
+            response = download_w2_w3_forms(request)
+
+        zf = zipfile.ZipFile(io.BytesIO(response.content))
+        names = set(zf.namelist())
+        self.assertIn("W2_Alex_Rivera.pdf", names)
+        self.assertIn("W3_Summary.pdf", names)
 
     def test_payroll_summary_view_and_pdf_render_totals_and_breakdowns(self):
         from datetime import date
@@ -451,12 +536,12 @@ class ReportPdfFixesTestCase(SimpleTestCase):
         self.assertEqual(row["box_16_state_wages"], 195000.0)
         self.assertEqual(row["box_14_amount"], 2600.0)
 
-    def test_tax_form_filler_resolves_bundled_fw2_when_static_forms_lacks_it(self):
+    def test_tax_form_filler_resolves_bundled_fw2_and_fw3_when_static_forms_lacks_them(self):
         filler = TaxFormFiller()
         filler.forms_dir = str(Path("report/static/report/forms").resolve())
         filler.candidate_dirs = [
             "C:/nonexistent/forms_dir",
             str(Path("report/forms/templates").resolve()),
         ]
-        resolved = filler._resolve_form_path("fw2.pdf")
-        self.assertTrue(Path(resolved).exists())
+        self.assertTrue(Path(filler._resolve_form_path("fw2.pdf")).exists())
+        self.assertTrue(Path(filler._resolve_form_path("fw3.pdf")).exists())

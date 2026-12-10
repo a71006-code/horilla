@@ -411,22 +411,26 @@ class TaxFormFiller:
             ),
         },
         "W3": {
-            "tax_year": "tax_year",
-            "employer_ein": "employer_ein",
-            "employer_name": "employer_name",
-            "employer_address": "employer_address",
-            "employer_city": "employer_city",
-            "employer_state": "employer_state",
-            "employer_zip": "employer_zip",
-            "employee_count": "employee_count",
-            "box_1_wages": "box_1_wages",
-            "box_2_federal_income_tax": "box_2_federal_income_tax",
-            "box_3_social_security_wages": "box_3_social_security_wages",
-            "box_4_social_security_tax": "box_4_social_security_tax",
-            "box_5_medicare_wages": "box_5_medicare_wages",
-            "box_6_medicare_tax": "box_6_medicare_tax",
-            "box_16_state_wages": "box_16_state_wages",
-            "box_17_state_income_tax": "box_17_state_income_tax",
+            # Official IRS Form W-3 (fw3.pdf, Page 2)
+            "kind_of_payer_941": "topmostSubform[0].Page1[0].bKind_ReadOrder[0].b941[0].c1_1[0]",
+            "kind_of_employer_none": "topmostSubform[0].Page1[0].bKindOfEmployer_ReadOrder[0].EmployerCheckboxes[0].None[0].c1_2[0]",
+            "employee_count": "topmostSubform[0].Page1[0].BoxesC-H[0].f1_02[0]",
+            "employer_ein": "topmostSubform[0].Page1[0].BoxesC-H[0].f1_04[0]",
+            "employer_name": "topmostSubform[0].Page1[0].BoxesC-H[0].f1_05[0]",
+            "employer_address_full": "topmostSubform[0].Page1[0].BoxesC-H[0].f1_06[0]",
+            "box_1_wages": "topmostSubform[0].Page1[0].Boxes1-14[0].f1_08[0]",
+            "box_2_federal_income_tax": "topmostSubform[0].Page1[0].Boxes1-14[0].f1_09[0]",
+            "box_3_social_security_wages": "topmostSubform[0].Page1[0].Boxes1-14[0].f1_10[0]",
+            "box_4_social_security_tax": "topmostSubform[0].Page1[0].Boxes1-14[0].f1_11[0]",
+            "box_5_medicare_wages": "topmostSubform[0].Page1[0].Boxes1-14[0].f1_12[0]",
+            "box_6_medicare_tax": "topmostSubform[0].Page1[0].Boxes1-14[0].f1_13[0]",
+            "state_code": "topmostSubform[0].Page1[0].f1_23[0]",
+            "employer_state_id": "topmostSubform[0].Page1[0].f1_24[0]",
+            "box_16_state_wages": "topmostSubform[0].Page1[0].f1_25[0]",
+            "box_17_state_income_tax": "topmostSubform[0].Page1[0].f1_26[0]",
+            "employer_contact_person": "topmostSubform[0].Page1[0].f1_29[0]",
+            "employer_phone": "topmostSubform[0].Page1[0].f1_30[0]",
+            "employer_email": "topmostSubform[0].Page1[0].f1_32[0]",
         }
     }
 
@@ -485,18 +489,39 @@ class TaxFormFiller:
                 return candidate
         return os.path.join(self.forms_dir, filename)
 
+    _YEAR_END_MONETARY_KEYS = (
+        "box_1_wages",
+        "box_2_federal_income_tax",
+        "box_3_social_security_wages",
+        "box_4_social_security_tax",
+        "box_5_medicare_wages",
+        "box_6_medicare_tax",
+        "box_16_state_wages",
+        "box_17_state_income_tax",
+    )
+
     @staticmethod
-    def _prepare_w2_data(data):
+    def _join_address(name, street, city, state, postal_code):
+        city_state = ", ".join(part for part in [str(city or "").strip(), str(state or "").strip()] if part)
+        tail = " ".join(part for part in [city_state, str(postal_code or "").strip()] if part)
+        lines = [str(line or "").strip() for line in [name, street, tail] if str(line or "").strip()]
+        return "\n".join(lines)
+
+    @classmethod
+    def _format_monetary_fields(cls, prepared):
+        for key in cls._YEAR_END_MONETARY_KEYS:
+            if key in prepared and prepared[key] not in (None, ""):
+                try:
+                    prepared[key] = f"{float(prepared[key]):.2f}"
+                except (TypeError, ValueError):
+                    pass
+
+    @classmethod
+    def _prepare_w2_data(cls, data):
         prepared = dict(data or {})
 
-        def _join_address(name, street, city, state, postal_code):
-            city_state = ", ".join(part for part in [str(city or "").strip(), str(state or "").strip()] if part)
-            tail = " ".join(part for part in [city_state, str(postal_code or "").strip()] if part)
-            lines = [str(line or "").strip() for line in [name, street, tail] if str(line or "").strip()]
-            return "\n".join(lines)
-
         if "employer_name_address" not in prepared:
-            prepared["employer_name_address"] = _join_address(
+            prepared["employer_name_address"] = cls._join_address(
                 prepared.get("employer_name"),
                 prepared.get("employer_address"),
                 prepared.get("employer_city"),
@@ -505,7 +530,7 @@ class TaxFormFiller:
             )
 
         if "employee_address_full" not in prepared:
-            prepared["employee_address_full"] = _join_address(
+            prepared["employee_address_full"] = cls._join_address(
                 None,
                 prepared.get("employee_address"),
                 prepared.get("employee_city"),
@@ -521,22 +546,25 @@ class TaxFormFiller:
                 amt = 0.0
             prepared["box_14_text"] = f"{label} {amt:.2f}" if amt > 0 else ""
 
-        for key in (
-            "box_1_wages",
-            "box_2_federal_income_tax",
-            "box_3_social_security_wages",
-            "box_4_social_security_tax",
-            "box_5_medicare_wages",
-            "box_6_medicare_tax",
-            "box_16_state_wages",
-            "box_17_state_income_tax",
-        ):
-            if key in prepared and prepared[key] not in (None, ""):
-                try:
-                    prepared[key] = f"{float(prepared[key]):.2f}"
-                except (TypeError, ValueError):
-                    pass
+        cls._format_monetary_fields(prepared)
+        return prepared
 
+    @classmethod
+    def _prepare_w3_data(cls, data):
+        prepared = dict(data or {})
+
+        if "employer_address_full" not in prepared:
+            prepared["employer_address_full"] = cls._join_address(
+                None,
+                prepared.get("employer_address"),
+                prepared.get("employer_city"),
+                prepared.get("employer_state"),
+                prepared.get("employer_zip"),
+            )
+
+        prepared.setdefault("kind_of_payer_941", True)
+        prepared.setdefault("kind_of_employer_none", True)
+        cls._format_monetary_fields(prepared)
         return prepared
 
     def fill_form(self, form_type, data):
@@ -558,6 +586,8 @@ class TaxFormFiller:
             mapping = self.FORM_MAPPINGS.get(form_type, {})
             if form_type == "W2":
                 data = self._prepare_w2_data(data)
+            elif form_type == "W3":
+                data = self._prepare_w3_data(data)
             
             # Helper for DE9 amount formatting
             def format_de9_amount(val):
@@ -614,7 +644,14 @@ class TaxFormFiller:
                                 val_to_set = ""
 
                     if val_to_set is not None:
-                        widget.field_value = str(val_to_set)
+                        if widget.field_type == fitz.PDF_WIDGET_TYPE_CHECKBOX:
+                            is_checked = (
+                                val_to_set is True
+                                or str(val_to_set).strip().lower() in {"1", "true", "yes", "on", "y"}
+                            )
+                            widget.field_value = (widget.on_state() or "Yes") if is_checked else "Off"
+                        else:
+                            widget.field_value = str(val_to_set)
                         widget.update()
                         filled_fields += 1
             

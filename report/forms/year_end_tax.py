@@ -260,7 +260,13 @@ def build_w2_w3_context(payslips, company=None, year=None):
                 rounded[key] = money(value)
         w2_rows.append(rounded)
 
-    w3_totals = {**base, "employee_count": len(w2_rows)}
+    w3_totals = {
+        **base,
+        "employee_count": len(w2_rows),
+        "state_code": (w2_rows[0].get("state_code") or "CA") if w2_rows else "CA",
+        "kind_of_payer_941": True,
+        "kind_of_employer_none": True,
+    }
     for key in [
         "box_1_wages",
         "box_2_federal_income_tax",

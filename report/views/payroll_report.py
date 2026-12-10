@@ -1205,7 +1205,16 @@ if apps.is_installed("payroll"):
         if not comp:
             comp = Company.objects.first()
 
-        return build_w2_w3_context(payslips, company=comp, year=tax_year)
+        ctx = build_w2_w3_context(payslips, company=comp, year=tax_year)
+        tax_settings = _get_payroll_settings(request, create=False)
+        if tax_settings and isinstance(ctx.get("w3_totals"), dict):
+            ctx["w3_totals"].setdefault(
+                "employer_contact_person", getattr(tax_settings, "tax_signer_name", "") or ""
+            )
+            ctx["w3_totals"].setdefault(
+                "employer_phone", getattr(tax_settings, "tax_signer_phone", "") or ""
+            )
+        return ctx
 
     @login_required
     @permission_required(perm="payroll.view_payslip")
