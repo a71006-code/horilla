@@ -1,4 +1,5 @@
 {% extends "index.html" %}
+{% load payrollfilters %}
 
 {% block content %}
 <section class="oh-card m-3 p-4">
@@ -13,44 +14,44 @@
     <h2>{{ employer }} · 2026 Q{{ quarter }}</h2>
     {% if worksheet_error %}<p role="alert">{{ worksheet_error }}</p>{% endif %}
     {% if worksheet %}
-      <p>{{ worksheet.check_count }} reviewed check{{ worksheet.check_count|pluralize }}.</p>
-      <p>Recorded gross pay: ${{ recorded_gross_pay|floatformat:2 }}.</p>
+      <p>{{ worksheet.check_count|acct_int }} reviewed check{{ worksheet.check_count|pluralize }}.</p>
+      <p>Recorded gross pay: {{ recorded_gross_pay|acct_currency:"$" }}.</p>
       <a class="oh-btn oh-btn--secondary" href="?employer={{ employer.pk }}&amp;quarter={{ quarter }}&amp;export=csv">Download draft CSV</a>
       <a href="{% url 'ca-reviewed-reports' %}?employer={{ employer.pk }}">Report history</a>
       <dl>
-        <dt>Federal liability before adjustments and credits</dt><dd>${{ worksheet.federal_tax_before_adjustments|floatformat:2 }}</dd>
-        <dt>IRS 941 deposits allocated to this quarter</dt><dd>${{ worksheet.federal_deposits|floatformat:2 }}</dd>
-        <dt>California liability before adjustments and credits</dt><dd>${{ worksheet.california_tax_before_adjustments|floatformat:2 }}</dd>
-        <dt>EDD DE 9 deposits allocated to this quarter</dt><dd>${{ worksheet.california_deposits|floatformat:2 }}</dd>
+        <dt>Federal liability before adjustments and credits</dt><dd>{{ worksheet.federal_tax_before_adjustments|acct_currency:"$" }}</dd>
+        <dt>IRS 941 deposits allocated to this quarter</dt><dd>{{ worksheet.federal_deposits|acct_currency:"$" }}</dd>
+        <dt>California liability before adjustments and credits</dt><dd>{{ worksheet.california_tax_before_adjustments|acct_currency:"$" }}</dd>
+        <dt>EDD DE 9 deposits allocated to this quarter</dt><dd>{{ worksheet.california_deposits|acct_currency:"$" }}</dd>
       </dl>
       <h3>Tax wages and amounts from recorded checks</h3>
       <dl>
-        <dt>Federal income tax wages / withheld</dt><dd>${{ worksheet.totals.federal_income_tax_wages|floatformat:2 }} / ${{ worksheet.totals.federal_income_tax|floatformat:2 }}</dd>
-        <dt>Social Security wages / employee tax / employer tax</dt><dd>${{ worksheet.totals.social_security_wages|floatformat:2 }} / ${{ worksheet.totals.employee_social_security|floatformat:2 }} / ${{ worksheet.totals.employer_social_security|floatformat:2 }}</dd>
-        <dt>Medicare wages / employee tax / employer tax</dt><dd>${{ worksheet.totals.medicare_wages|floatformat:2 }} / ${{ worksheet.totals.employee_medicare|floatformat:2 }} / ${{ worksheet.totals.employer_medicare|floatformat:2 }}</dd>
-        <dt>Additional Medicare wages / employee tax</dt><dd>${{ worksheet.totals.additional_medicare_wages|floatformat:2 }} / ${{ worksheet.totals.employee_additional_medicare|floatformat:2 }}</dd>
-        <dt>California PIT wages / withheld</dt><dd>${{ worksheet.totals.ca_pit_wages|floatformat:2 }} / ${{ worksheet.totals.ca_pit_withheld|floatformat:2 }}</dd>
-        <dt>California SDI wages / withheld</dt><dd>${{ worksheet.totals.ca_sdi_wages|floatformat:2 }} / ${{ worksheet.totals.employee_ca_sdi|floatformat:2 }}</dd>
-        <dt>California UI taxable wages / employer tax</dt><dd>${{ worksheet.totals.ca_ui_wages|floatformat:2 }} / ${{ worksheet.totals.employer_ca_ui|floatformat:2 }}</dd>
-        <dt>California ETT taxable wages / employer tax</dt><dd>${{ worksheet.totals.ca_ett_wages|floatformat:2 }} / ${{ worksheet.totals.employer_ca_ett|floatformat:2 }}</dd>
+        <dt>Federal income tax wages / withheld</dt><dd>{{ worksheet.totals.federal_income_tax_wages|acct_currency:"$" }} / {{ worksheet.totals.federal_income_tax|acct_currency:"$" }}</dd>
+        <dt>Social Security wages / employee tax / employer tax</dt><dd>{{ worksheet.totals.social_security_wages|acct_currency:"$" }} / {{ worksheet.totals.employee_social_security|acct_currency:"$" }} / {{ worksheet.totals.employer_social_security|acct_currency:"$" }}</dd>
+        <dt>Medicare wages / employee tax / employer tax</dt><dd>{{ worksheet.totals.medicare_wages|acct_currency:"$" }} / {{ worksheet.totals.employee_medicare|acct_currency:"$" }} / {{ worksheet.totals.employer_medicare|acct_currency:"$" }}</dd>
+        <dt>Additional Medicare wages / employee tax</dt><dd>{{ worksheet.totals.additional_medicare_wages|acct_currency:"$" }} / {{ worksheet.totals.employee_additional_medicare|acct_currency:"$" }}</dd>
+        <dt>California PIT wages / withheld</dt><dd>{{ worksheet.totals.ca_pit_wages|acct_currency:"$" }} / {{ worksheet.totals.ca_pit_withheld|acct_currency:"$" }}</dd>
+        <dt>California SDI wages / withheld</dt><dd>{{ worksheet.totals.ca_sdi_wages|acct_currency:"$" }} / {{ worksheet.totals.employee_ca_sdi|acct_currency:"$" }}</dd>
+        <dt>California UI taxable wages / employer tax</dt><dd>{{ worksheet.totals.ca_ui_wages|acct_currency:"$" }} / {{ worksheet.totals.employer_ca_ui|acct_currency:"$" }}</dd>
+        <dt>California ETT taxable wages / employer tax</dt><dd>{{ worksheet.totals.ca_ett_wages|acct_currency:"$" }} / {{ worksheet.totals.employer_ca_ett|acct_currency:"$" }}</dd>
       </dl>
       <h3>Federal liability by month of payment</h3>
       <ul>
         {% for month, amount in worksheet.monthly_federal_liability.items %}
-          <li>Month {{ month }} · ${{ amount|floatformat:2 }}</li>
+          <li>Month {{ month }} · {{ amount|acct_currency:"$" }}</li>
         {% empty %}<li>No recorded payments.</li>{% endfor %}
       </ul>
       <details>
         <summary>Federal liability by payment date</summary>
         <ul>{% for day, amount in worksheet.daily_federal_liability.items %}
-          <li>{{ day|date:"Y-m-d" }} · ${{ amount|floatformat:2 }}</li>
+          <li>{{ day|date:"Y-m-d" }} · {{ amount|acct_currency:"$" }}</li>
         {% empty %}<li>No recorded payments.</li>{% endfor %}</ul>
       </details>
       <h3>California PIT by employee</h3>
       <table class="oh-table">
         <thead><tr><th>Employee record ID</th><th>PIT wages</th><th>PIT withheld</th></tr></thead>
         <tbody>{% for employee, amounts in worksheet.employees.items %}
-          <tr><td>{{ employee }}</td><td>${{ amounts.pit_wages|floatformat:2 }}</td><td>${{ amounts.pit_withheld|floatformat:2 }}</td></tr>
+          <tr><td>{{ employee }}</td><td>{{ amounts.pit_wages|acct_currency:"$" }}</td><td>{{ amounts.pit_withheld|acct_currency:"$" }}</td></tr>
         {% empty %}<tr><td colspan="3">No reviewed checks.</td></tr>{% endfor %}</tbody>
       </table>
       <h3>DE 9C subject wages by employee</h3>
@@ -58,11 +59,11 @@
       {% if worksheet.missing_de9c_check_count %}
         <p role="alert">{{ worksheet.missing_de9c_check_count }} recorded check{{ worksheet.missing_de9c_check_count|pluralize }} have missing or inconsistent EDD subject wages or plan codes. The rows below are partial.</p>
       {% endif %}
-      <p>Recorded subject wages included below: ${{ worksheet.edd_subject_wages|floatformat:2 }}. Monthly headcounts and protected filing identifiers still require review.</p>
+      <p>Recorded subject wages included below: {{ worksheet.edd_subject_wages|acct_currency:"$" }}. Monthly headcounts and protected filing identifiers still require review.</p>
       <table class="oh-table">
         <thead><tr><th>Employee record ID</th><th>Plan</th><th>Subject wages</th><th>PIT wages</th><th>PIT withheld</th></tr></thead>
         <tbody>{% for row in worksheet.de9c_rows %}
-          <tr><td>{{ row.employee_id }}</td><td>{{ row.plan_code }}</td><td>${{ row.subject_wages|floatformat:2 }}</td><td>${{ row.pit_wages|floatformat:2 }}</td><td>${{ row.pit_withheld|floatformat:2 }}</td></tr>
+          <tr><td>{{ row.employee_id }}</td><td>{{ row.plan_code }}</td><td>{{ row.subject_wages|acct_currency:"$" }}</td><td>{{ row.pit_wages|acct_currency:"$" }}</td><td>{{ row.pit_withheld|acct_currency:"$" }}</td></tr>
         {% empty %}<tr><td colspan="5">No checks with verified subject wages and a plan code.</td></tr>{% endfor %}</tbody>
       </table>
       {% if profile.federal_return == "941" or returns_form.is_bound %}
@@ -90,7 +91,7 @@
             <table class="oh-table">
               <thead><tr><th scope="col">Line</th><th scope="col">Description</th><th scope="col">Amount</th></tr></thead>
               <tbody>{% for line, label, amount in rows %}
-                <tr><th scope="row">{{ line }}</th><td>{{ label }}</td><td>{{ amount|floatformat:2 }}</td></tr>
+                <tr><th scope="row">{{ line }}</th><td>{{ label }}</td><td>{{ amount|acct_number }}</td></tr>
               {% endfor %}</tbody>
             </table>
           {% endfor %}

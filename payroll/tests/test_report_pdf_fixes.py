@@ -157,6 +157,8 @@ class ReportPdfFixesTestCase(SimpleTestCase):
         self.assertFalse(status.err)
         self.assertTrue(buf.getvalue().startswith(b"%PDF-"))
         self.assertGreater(len(buf.getvalue()), 1000)
+        self.assertIn("$25,000.00", html)
+        self.assertIn("$21,569.90", html)
 
     def test_w2_w3_forms_zip_falls_back_to_csv_and_readme_when_templates_missing(self):
         rf = RequestFactory()
@@ -483,8 +485,10 @@ class ReportPdfFixesTestCase(SimpleTestCase):
 
             rendered_pdf_html = render_to_string("report/payroll_summary_pdf.html", ctx)
             self.assertIn("Agency Tax Liability Summary", rendered_pdf_html)
-            self.assertIn("4862.00", rendered_pdf_html)
-            self.assertIn("872.60", rendered_pdf_html)
+            self.assertIn("$25,000.00", rendered_pdf_html)
+            self.assertIn("$4,862.00", rendered_pdf_html)
+            self.assertIn("$872.60", rendered_pdf_html)
+            self.assertIn("$0.00", rendered_pdf_html)
             self.assertNotIn("Record confirmed deposit", rendered_pdf_html)
 
             with patch("report.views.payroll_report.render") as mock_render:
@@ -505,10 +509,34 @@ class ReportPdfFixesTestCase(SimpleTestCase):
             doc = fitz.open(stream=pdf_resp.content, filetype="pdf")
             pdf_text = "\n".join(page.get_text() for page in doc)
             doc.close()
-            self.assertIn("4862.00", pdf_text)
-            self.assertIn("872.60", pdf_text)
+            self.assertIn("$25,000.00", pdf_text)
+            self.assertIn("$4,862.00", pdf_text)
+            self.assertIn("$872.60", pdf_text)
+            self.assertIn("$5,734.60", pdf_text)
+            self.assertIn("$21,569.90", pdf_text)
+            self.assertIn("$27,304.50", pdf_text)
             self.assertIn("94-1234567", pdf_text)
             self.assertIn("Alex Rivera", pdf_text)
+
+    def test_accounting_template_filters_format_currency_numbers_and_counts(self):
+        from decimal import Decimal
+        from payroll.templatetags.payrollfilters import acct_currency, acct_int, acct_number
+
+        self.assertEqual(acct_currency(25000), "$25,000.00")
+        self.assertEqual(acct_currency(1250000.5), "$1,250,000.50")
+        self.assertEqual(acct_currency(-1234.5), "($1,234.50)")
+        self.assertEqual(acct_currency(0), "$0.00")
+        self.assertEqual(acct_currency(Decimal("-0.001")), "$0.00")
+        self.assertEqual(acct_currency(None), "$0.00")
+        self.assertEqual(acct_currency(500, "€"), "€500.00")
+
+        self.assertEqual(acct_number(25000), "25,000.00")
+        self.assertEqual(acct_number(-42.1), "(42.10)")
+        self.assertEqual(acct_number(0), "0.00")
+
+        self.assertEqual(acct_int(1), "1")
+        self.assertEqual(acct_int(1250), "1,250")
+        self.assertEqual(acct_int(None), "0")
 
     def test_classify_tax_reporting_type_and_ytd_accumulation(self):
         from datetime import date

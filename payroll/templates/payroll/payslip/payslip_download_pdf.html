@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n payrollfilters %}
 <!DOCTYPE html>
 <html>
 <head>
@@ -26,6 +26,7 @@
   </style>
 </head>
 <body>
+  {% with sym=currency|default:"$" %}
   <table class="header">
     <tr>
       <td>
@@ -67,19 +68,19 @@
     <tbody>
       <tr>
         <td>{% trans "Basic Pay" %}</td>
-        <td class="num">{{ currency|default:"$" }}{{ basic_pay|floatformat:2 }}</td>
+        <td class="num">{{ basic_pay|acct_currency:sym }}</td>
       </tr>
       {% for allowance in all_allowances %}
         <tr>
           <td>{{ allowance.title }}</td>
-          <td class="num">{{ currency|default:"$" }}{{ allowance.amount|floatformat:2 }}</td>
+          <td class="num">{{ allowance.amount|acct_currency:sym }}</td>
         </tr>
       {% endfor %}
     </tbody>
     <tfoot>
       <tr>
         <th>{% trans "Total Gross Pay" %}</th>
-        <th class="num">{{ currency|default:"$" }}{{ gross_pay|floatformat:2 }}</th>
+        <th class="num">{{ gross_pay|acct_currency:sym }}</th>
       </tr>
     </tfoot>
   </table>
@@ -96,14 +97,14 @@
       {% if loss_of_pay %}
       <tr>
         <td>{% trans "Loss of Pay" %}</td>
-        <td class="num">{{ currency|default:"$" }}{{ loss_of_pay|floatformat:2 }}</td>
+        <td class="num">{{ loss_of_pay|acct_currency:sym }}</td>
       </tr>
       {% endif %}
       {% for deduction in pretax_deductions %}
         {% if deduction.amount %}
         <tr>
           <td>{{ deduction.title }}</td>
-          <td class="num">{{ currency|default:"$" }}{{ deduction.amount|floatformat:2 }}</td>
+          <td class="num">{{ deduction.amount|acct_currency:sym }}</td>
         </tr>
         {% endif %}
       {% endfor %}
@@ -111,19 +112,19 @@
         {% if deduction.amount %}
         <tr>
           <td>{{ deduction.title }}</td>
-          <td class="num">{{ currency|default:"$" }}{{ deduction.amount|floatformat:2 }}</td>
+          <td class="num">{{ deduction.amount|acct_currency:sym }}</td>
         </tr>
         {% endif %}
       {% endfor %}
       <tr>
         <td>{% trans "Federal Tax" %}</td>
-        <td class="num">{{ currency|default:"$" }}{{ federal_tax|floatformat:2 }}</td>
+        <td class="num">{{ federal_tax|acct_currency:sym }}</td>
       </tr>
       {% for deduction in tax_deductions %}
         {% if deduction.amount %}
         <tr>
           <td>{{ deduction.title }}</td>
-          <td class="num">{{ currency|default:"$" }}{{ deduction.amount|floatformat:2 }}</td>
+          <td class="num">{{ deduction.amount|acct_currency:sym }}</td>
         </tr>
         {% endif %}
       {% endfor %}
@@ -131,7 +132,7 @@
         {% if deduction.amount %}
         <tr>
           <td>{{ deduction.title }}</td>
-          <td class="num">{{ currency|default:"$" }}{{ deduction.amount|floatformat:2 }}</td>
+          <td class="num">{{ deduction.amount|acct_currency:sym }}</td>
         </tr>
         {% endif %}
       {% endfor %}
@@ -139,7 +140,7 @@
     <tfoot>
       <tr>
         <th>{% trans "Total Deductions" %}</th>
-        <th class="num">{{ currency|default:"$" }}{{ total_deductions|floatformat:2 }}</th>
+        <th class="num">{{ total_deductions|acct_currency:sym }}</th>
       </tr>
     </tfoot>
   </table>
@@ -147,7 +148,7 @@
   <table class="net-box">
     <tr>
       <td class="net-label">{% trans "Total Net Payable" %}</td>
-      <td class="net-amount">{{ currency|default:"$" }}{{ net_pay|floatformat:2 }}</td>
+      <td class="net-amount">{{ net_pay|acct_currency:sym }}</td>
     </tr>
   </table>
 
@@ -164,17 +165,18 @@
       {% for item in employer_contributions %}
         <tr>
           <td>{{ item.title }}</td>
-          <td class="num">{{ currency|default:"$" }}{{ item.amount|floatformat:2 }}</td>
+          <td class="num">{{ item.amount|acct_currency:sym }}</td>
         </tr>
       {% endfor %}
     </tbody>
     <tfoot>
       <tr>
         <th>{% trans "Total Employer Taxes" %}</th>
-        <th class="num">{{ currency|default:"$" }}{{ total_employer_contributions|floatformat:2 }}</th>
+        <th class="num">{{ total_employer_contributions|acct_currency:sym }}</th>
       </tr>
     </tfoot>
   </table>
   {% endif %}
+  {% endwith %}
 </body>
 </html>

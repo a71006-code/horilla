@@ -1,4 +1,5 @@
 {% extends "index.html" %}
+{% load payrollfilters %}
 
 {% block content %}
 <section class="oh-card m-3 p-4">
@@ -19,7 +20,7 @@
       <table class="oh-table">
         <thead><tr><th scope="col">Employee record ID</th>{% for label in box_labels %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
         <tbody>{% for employee, boxes in worksheet.employees.items %}
-          <tr><th scope="row">{{ employee }}</th>{% for amount in boxes.values %}<td>${{ amount|floatformat:2 }}</td>{% endfor %}</tr>
+          <tr><th scope="row">{{ employee }}</th>{% for amount in boxes.values %}<td>{{ amount|acct_currency:"$" }}</td>{% endfor %}</tr>
         {% empty %}<tr><td colspan="10">No reviewed checks.</td></tr>{% endfor %}</tbody>
       </table>
     </div>
@@ -90,7 +91,7 @@
           <table class="oh-table">
             <thead><tr><th scope="col">Comparison</th><th scope="col">Recorded</th><th scope="col">Filed</th><th scope="col">Difference</th></tr></thead>
             <tbody>{% for label, recorded, filed, difference in comparison.rows %}
-              <tr><th scope="row">{{ label }}</th><td>{{ recorded|floatformat:2 }}</td><td>{{ filed|floatformat:2 }}</td><td>{{ difference|floatformat:2 }}</td></tr>
+              <tr><th scope="row">{{ label }}</th><td>{{ recorded|acct_number }}</td><td>{{ filed|acct_number }}</td><td>{{ difference|acct_number }}</td></tr>
             {% endfor %}</tbody>
           </table>
         {% else %}
@@ -101,14 +102,14 @@
     <p>Employee DE 9C PIT reconciliation</p>
     <ul>{% for quarter, status in employee_de9c.items %}<li>Q{{ quarter }} · {{ status }}</li>{% endfor %}</ul>
     <h3>FUTA amounts for Form 940 reconciliation</h3>
-    <dl>{% for label, amount in futa_rows %}<dt>{{ label }}</dt><dd>${{ amount|floatformat:2 }}</dd>{% endfor %}</dl>
+    <dl>{% for label, amount in futa_rows %}<dt>{{ label }}</dt><dd>{{ amount|acct_currency:"$" }}</dd>{% endfor %}</dl>
     <table class="oh-table">
       <thead><tr><th scope="col">Paid quarter</th><th scope="col">FUTA taxable wages</th><th scope="col">Gross FUTA before credits</th></tr></thead>
       <tbody>{% for quarter, amounts in worksheet.futa_quarters.items %}
-        <tr><th scope="row">Q{{ quarter }}</th><td>${{ amounts.taxable_wages|floatformat:2 }}</td><td>${{ amounts.before_credits|floatformat:2 }}</td></tr>
+        <tr><th scope="row">Q{{ quarter }}</th><td>{{ amounts.taxable_wages|acct_currency:"$" }}</td><td>{{ amounts.before_credits|acct_currency:"$" }}</td></tr>
       {% endfor %}</tbody>
     </table>
-    <p>Recorded 940 deposits allocated to {{ year }}: ${{ deposit_total|floatformat:2 }}.</p>
+    <p>Recorded 940 deposits allocated to {{ year }}: {{ deposit_total|acct_currency:"$" }}.</p>
     <h3>Prepare the Form 940 summary</h3>
     <p>Use the verified California unemployment payments. For partial exclusions or late payments, enter the preparer’s line 10 worksheet result and the FUTA wage base also covered by California UI. Leave the Schedule A rate blank until the final rate is published.</p>
     <form method="post">
@@ -127,7 +128,7 @@
     {% if summary_940 %}
       {% if summary_940.status %}<p role="status">{{ summary_940.status }}</p>{% endif %}
       <dl>{% for line, label, amount in form_940_rows %}
-        <dt>Line {{ line }} · {{ label }}</dt><dd>${{ amount|floatformat:2 }}</dd>
+        <dt>Line {{ line }} · {{ label }}</dt><dd>{% if amount != None %}{{ amount|acct_currency:"$" }}{% endif %}</dd>
       {% endfor %}</dl>
     {% endif %}
   {% endif %}

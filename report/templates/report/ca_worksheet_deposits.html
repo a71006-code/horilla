@@ -1,7 +1,8 @@
+    {% load payrollfilters %}
     <h3>Confirmed deposits</h3>
     {{ void_form.errors }}
     <ul>{% for deposit in deposits %}
-      <li>{{ deposit.get_kind_display }} · {{ deposit.deposited_on|date:"Y-m-d" }} · ${{ deposit.amount|floatformat:2 }} · {{ deposit.reference }}
+      <li>{{ deposit.get_kind_display }} · {{ deposit.deposited_on|date:"Y-m-d" }} · {{ deposit.amount|acct_currency:"$" }} · {{ deposit.reference }}
         {% if deposit.voided_at %}
           · Voided: {{ deposit.void_reason }}
         {% else %}

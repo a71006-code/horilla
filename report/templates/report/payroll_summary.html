@@ -1,5 +1,5 @@
 {% extends "index.html" %}
-{% load i18n %}
+{% load i18n payrollfilters %}
 {% block content %}
 <style>
   @media print {
@@ -159,8 +159,8 @@
           <div><strong>{% trans "Period" %}:</strong> {{ period_label }}</div>
           <div><strong>{% trans "YTD Range" %}:</strong> {{ ytd_label }}</div>
           <div>
-            <strong>{% trans "Employees" %}:</strong> {{ totals.employee_count }} |
-            <strong>{% trans "Payslips" %}:</strong> {{ totals.payslip_count }} |
+            <strong>{% trans "Employees" %}:</strong> {{ totals.employee_count|acct_int }} |
+            <strong>{% trans "Payslips" %}:</strong> {{ totals.payslip_count|acct_int }} |
             <strong>{% trans "Run" %}:</strong> {{ generated_at }}
           </div>
         </div>
@@ -185,8 +185,8 @@
             {% for row in eftps_rows %}
             <tr class="{% if row.kind == 'subtotal' %}row-subtotal{% elif row.kind == 'total' %}row-total{% endif %}">
               <td>{{ row.label }}</td>
-              <td class="num">{{ currency }}{{ row.period|floatformat:2 }}</td>
-              <td class="num">{{ currency }}{{ row.ytd|floatformat:2 }}</td>
+              <td class="num">{{ row.period|acct_currency:currency }}</td>
+              <td class="num">{{ row.ytd|acct_currency:currency }}</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -205,8 +205,8 @@
             {% for row in ca_edd_rows %}
             <tr class="{% if row.kind == 'subtotal' %}row-subtotal{% elif row.kind == 'total' %}row-total{% endif %}">
               <td>{{ row.label }}</td>
-              <td class="num">{{ currency }}{{ row.period|floatformat:2 }}</td>
-              <td class="num">{{ currency }}{{ row.ytd|floatformat:2 }}</td>
+              <td class="num">{{ row.period|acct_currency:currency }}</td>
+              <td class="num">{{ row.ytd|acct_currency:currency }}</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -217,9 +217,9 @@
     <div class="ame-combined-bar">
       <span>{% trans "Combined Federal (EFTPS) + California (EDD) Tax Liability" %}</span>
       <span>
-        {% trans "Period" %}: {{ currency }}{{ agency.combined_agency_total|floatformat:2 }}
+        {% trans "Period" %}: {{ agency.combined_agency_total|acct_currency:currency }}
         &nbsp;|&nbsp;
-        {% trans "YTD" %}: {{ currency }}{{ ytd_agency.combined_agency_total|floatformat:2 }}
+        {% trans "YTD" %}: {{ ytd_agency.combined_agency_total|acct_currency:currency }}
       </span>
     </div>
 
@@ -236,8 +236,8 @@
         {% for row in company_ledger_rows %}
         <tr class="{% if row.kind == 'subtotal' %}row-subtotal{% elif row.kind == 'total' %}row-total{% elif row.kind == 'grand_total' %}row-grand{% endif %}">
           <td>{{ row.label }}</td>
-          <td class="num">{{ currency }}{{ row.period|floatformat:2 }}</td>
-          <td class="num">{{ currency }}{{ row.ytd|floatformat:2 }}</td>
+          <td class="num">{{ row.period|acct_currency:currency }}</td>
+          <td class="num">{{ row.ytd|acct_currency:currency }}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -271,20 +271,20 @@
           <tr>
             <td>{{ row.employee_name }}</td>
             <td>{{ row.badge_id|default:"-" }}</td>
-            <td class="num">{{ row.payslip_count }}</td>
-            <td class="num">{{ currency }}{{ row.basic_pay|floatformat:2 }}</td>
-            <td class="num">{{ currency }}{{ row.allowances|floatformat:2 }}</td>
-            <td class="num fw-bold">{{ currency }}{{ row.gross_pay|floatformat:2 }}</td>
-            <td class="num">{{ currency }}{{ row.fit|floatformat:2 }}</td>
-            <td class="num">{{ currency }}{{ row.ee_ss|floatformat:2 }}</td>
-            <td class="num">{{ currency }}{{ row.ee_med|floatformat:2 }}</td>
-            <td class="num">{{ currency }}{{ row.ca_pit|floatformat:2 }}</td>
-            <td class="num">{{ currency }}{{ row.ca_sdi|floatformat:2 }}</td>
-            <td class="num">{{ currency }}{{ row.other_deductions|floatformat:2 }}</td>
-            <td class="num fw-bold">{{ currency }}{{ row.net_pay|floatformat:2 }}</td>
-            <td class="num">{{ currency }}{{ row.employer_taxes|floatformat:2 }}</td>
-            <td class="num fw-bold">{{ currency }}{{ row.total_cost|floatformat:2 }}</td>
-            <td class="num">{{ currency }}{{ row.ytd_gross_pay|floatformat:2 }}</td>
+            <td class="num">{{ row.payslip_count|acct_int }}</td>
+            <td class="num">{{ row.basic_pay|acct_currency:currency }}</td>
+            <td class="num">{{ row.allowances|acct_currency:currency }}</td>
+            <td class="num fw-bold">{{ row.gross_pay|acct_currency:currency }}</td>
+            <td class="num">{{ row.fit|acct_currency:currency }}</td>
+            <td class="num">{{ row.ee_ss|acct_currency:currency }}</td>
+            <td class="num">{{ row.ee_med|acct_currency:currency }}</td>
+            <td class="num">{{ row.ca_pit|acct_currency:currency }}</td>
+            <td class="num">{{ row.ca_sdi|acct_currency:currency }}</td>
+            <td class="num">{{ row.other_deductions|acct_currency:currency }}</td>
+            <td class="num fw-bold">{{ row.net_pay|acct_currency:currency }}</td>
+            <td class="num">{{ row.employer_taxes|acct_currency:currency }}</td>
+            <td class="num fw-bold">{{ row.total_cost|acct_currency:currency }}</td>
+            <td class="num">{{ row.ytd_gross_pay|acct_currency:currency }}</td>
           </tr>
           {% empty %}
           <tr>
@@ -295,20 +295,20 @@
         <tfoot>
           <tr>
             <th colspan="2">{% trans "Company Totals" %}</th>
-            <th class="num">{{ totals.payslip_count }}</th>
-            <th class="num">{{ currency }}{{ totals.basic_pay|floatformat:2 }}</th>
-            <th class="num">{{ currency }}{{ totals.allowances|floatformat:2 }}</th>
-            <th class="num">{{ currency }}{{ totals.gross_pay|floatformat:2 }}</th>
-            <th class="num">{{ currency }}{{ totals.fit|floatformat:2 }}</th>
-            <th class="num">{{ currency }}{{ totals.ee_ss|floatformat:2 }}</th>
-            <th class="num">{{ currency }}{{ totals.ee_med|floatformat:2 }}</th>
-            <th class="num">{{ currency }}{{ totals.ca_pit|floatformat:2 }}</th>
-            <th class="num">{{ currency }}{{ totals.ca_sdi|floatformat:2 }}</th>
-            <th class="num">{{ currency }}{{ totals.other_deductions|floatformat:2 }}</th>
-            <th class="num">{{ currency }}{{ totals.net_pay|floatformat:2 }}</th>
-            <th class="num">{{ currency }}{{ totals.employer_taxes|floatformat:2 }}</th>
-            <th class="num">{{ currency }}{{ totals.total_payroll_cost|floatformat:2 }}</th>
-            <th class="num">{{ currency }}{{ ytd_totals.gross_pay|floatformat:2 }}</th>
+            <th class="num">{{ totals.payslip_count|acct_int }}</th>
+            <th class="num">{{ totals.basic_pay|acct_currency:currency }}</th>
+            <th class="num">{{ totals.allowances|acct_currency:currency }}</th>
+            <th class="num">{{ totals.gross_pay|acct_currency:currency }}</th>
+            <th class="num">{{ totals.fit|acct_currency:currency }}</th>
+            <th class="num">{{ totals.ee_ss|acct_currency:currency }}</th>
+            <th class="num">{{ totals.ee_med|acct_currency:currency }}</th>
+            <th class="num">{{ totals.ca_pit|acct_currency:currency }}</th>
+            <th class="num">{{ totals.ca_sdi|acct_currency:currency }}</th>
+            <th class="num">{{ totals.other_deductions|acct_currency:currency }}</th>
+            <th class="num">{{ totals.net_pay|acct_currency:currency }}</th>
+            <th class="num">{{ totals.employer_taxes|acct_currency:currency }}</th>
+            <th class="num">{{ totals.total_payroll_cost|acct_currency:currency }}</th>
+            <th class="num">{{ ytd_totals.gross_pay|acct_currency:currency }}</th>
           </tr>
         </tfoot>
       </table>

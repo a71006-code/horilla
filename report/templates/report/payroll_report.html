@@ -409,6 +409,71 @@
 
 <script>
     $(function () {
+        function formatAccountingCurrencyJS(val) {
+            const num = Number(val);
+            if (!Number.isFinite(num)) return val;
+            const rounded = Math.round(num * 100) / 100;
+            const sym = "{{ currency|default:'$'|escapejs }}";
+            if (Object.is(rounded, -0) || rounded === 0) return `${sym}0.00`;
+            const formatted = Math.abs(rounded).toLocaleString("en-US", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            });
+            return rounded < 0 ? `(${sym}${formatted})` : `${sym}${formatted}`;
+        }
+
+        function isMonetaryHeader(label) {
+            if (!label) return false;
+            if (label.startsWith("Allowance - ") || label.startsWith("Deduction - ")) return true;
+            return [
+                "Contract Wage",
+                "Basic Salary",
+                "Total Allowance Amount",
+                "Gross Pay",
+                "Total Deductions",
+                "Total Deduction Amount",
+                "Net Pay",
+                "Allowance & Deduction Amount",
+                "Employer Liability",
+                "Employee Withheld",
+                "Amount",
+            ].includes(label);
+        }
+
+        function formatPivotAccountingCells(containerId, aggregatorName) {
+            const table = document.querySelector(`#${containerId} .pvtTable`);
+            if (!table) return;
+            const axisHeaders = Array.from(table.querySelectorAll("thead th.pvtAxisLabel"));
+            const headerNames = axisHeaders.map(th => th.textContent.trim());
+            const occupied = {};
+            Array.from(table.querySelectorAll("tbody tr")).forEach((row, rIdx) => {
+                let colIdx = 0;
+                Array.from(row.cells).forEach(cell => {
+                    while (occupied[`${rIdx}-${colIdx}`]) colIdx++;
+                    const rs = parseInt(cell.getAttribute("rowspan"), 10) || 1;
+                    const cs = parseInt(cell.getAttribute("colspan"), 10) || 1;
+                    for (let r = 0; r < rs; r++) {
+                        for (let c = 0; c < cs; c++) {
+                            occupied[`${rIdx + r}-${colIdx + c}`] = true;
+                        }
+                    }
+                    const raw = cell.textContent.trim();
+                    const isLabelCell = cell.classList.contains("pvtRowLabel");
+                    const isAggValueCell = (cell.classList.contains("pvtVal") || cell.classList.contains("pvtTotal") || cell.classList.contains("pvtGrandTotal")) && aggregatorName !== "Count" && aggregatorName !== "Count Unique Values";
+                    if (/^-?\d+(?:\.\d+)?$/.test(raw)) {
+                        if (isLabelCell && isMonetaryHeader(headerNames[colIdx])) {
+                            cell.textContent = formatAccountingCurrencyJS(raw);
+                            cell.style.textAlign = "right";
+                        } else if (isAggValueCell) {
+                            cell.textContent = formatAccountingCurrencyJS(raw);
+                            cell.style.textAlign = "right";
+                        }
+                    }
+                    colIdx += cs;
+                });
+            });
+        }
+
         // Function to load pivot data dynamically
         function loadPivotData(model) {
             let url = `payroll-pivot?model=${model}`;
@@ -526,6 +591,7 @@
                                     $(this).remove(); // Remove from selection
                                 }
                             });
+                            formatPivotAccountingCells(containerId, currentRenderer ? config.aggregatorName : "");
                         }, 10);
                     },
                 });
@@ -592,7 +658,9 @@
                                 } else {
                                     $("#export-btn").hide();
                                 }
-
+                                setTimeout(function () {
+                                    formatPivotAccountingCells(containerId, config.aggregatorName);
+                                }, 10);
                             }
                         });
                     });
