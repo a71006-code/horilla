@@ -1353,23 +1353,71 @@ if apps.is_installed("payroll"):
             "id",
         )
 
-    def _build_payroll_summary_context(request):
-        from collections import OrderedDict
-        from payroll.views.views import _extract_employer_contributions
+    def _deduction_type_map_for_payslips(payslip_list):
+        from payroll.models.models import Deduction
 
-        payslips = _filtered_payslips_from_request(request)
-        comp = _get_selected_company(request) or Company.objects.filter(hq=True).first() or Company.objects.first()
-
-        company_name = getattr(comp, "company", "Horilla HR") if comp else "Horilla HR"
-        company_address = ", ".join(
-            part for part in [
-                getattr(comp, "address", "") if comp else "",
-                getattr(comp, "city", "") if comp else "",
-                getattr(comp, "state", "") if comp else "",
-                getattr(comp, "zip", "") if comp else "",
-            ] if part
+        deduction_ids = set()
+        for ps in payslip_list:
+            ph = getattr(ps, "pay_head_data", None) or {}
+            for key in (
+                "basic_pay_deductions",
+                "gross_pay_deductions",
+                "pretax_deductions",
+                "post_tax_deductions",
+                "tax_deductions",
+                "net_deductions",
+            ):
+                for item in ph.get(key) or []:
+                    did = item.get("deduction_id")
+                    if did:
+                        deduction_ids.add(did)
+        if not deduction_ids:
+            return {}
+        return dict(
+            Deduction.objects.filter(id__in=deduction_ids).values_list(
+                "id", "tax_reporting_type"
+            )
         )
-        currency = getattr(PayrollSettings.objects.first(), "currency_symbol", "$") or "$"
+
+    def _ytd_payslips_for_summary(request, period_payslips, ytd_year, ytd_cutoff):
+        if not hasattr(period_payslips, "model"):
+            return [
+                ps
+                for ps in period_payslips
+                if getattr(ps, "start_date", None)
+                and ps.start_date.year == ytd_year
+                and (getattr(ps, "end_date", None) or ps.start_date) <= ytd_cutoff
+            ]
+
+        if request.user.has_perm("payroll.view_payslip"):
+            qs = Payslip.objects.all()
+        else:
+            qs = Payslip.objects.filter(employee_id__employee_user_id=request.user)
+
+        selected_company = request.session.get("selected_company")
+        if selected_company and selected_company != "all":
+            qs = qs.filter(
+                employee_id__employee_work_info__company_id=selected_company
+            )
+
+        if employee_id := [eid for eid in request.GET.getlist("employee_id") if eid]:
+            qs = qs.filter(employee_id__id__in=employee_id)
+        if status := request.GET.get("status"):
+            qs = qs.filter(status=status)
+
+        qs = qs.filter(start_date__year=ytd_year, start_date__lte=ytd_cutoff)
+        return list(
+            qs.select_related("employee_id").order_by(
+                "employee_id__employee_last_name",
+                "employee_id__employee_first_name",
+                "start_date",
+                "id",
+            )
+        )
+
+    def _aggregate_payroll_summary(payslip_list, deduction_type_map):
+        from collections import OrderedDict
+        from payroll.methods.tax_reporting import classify_tax_reporting_type
 
         employee_map = OrderedDict()
         emp_deduction_breakdown = OrderedDict()
@@ -1381,95 +1429,307 @@ if apps.is_installed("payroll"):
             "basic_pay": 0.0,
             "allowances": 0.0,
             "gross_pay": 0.0,
+            "pretax_benefits": 0.0,
+            "post_tax_other": 0.0,
+            "loss_of_pay": 0.0,
+            "fit": 0.0,
+            "ee_ss": 0.0,
+            "ee_med": 0.0,
+            "ca_pit": 0.0,
+            "ca_sdi": 0.0,
+            "ee_other_tax": 0.0,
+            "employee_taxes": 0.0,
+            "other_deductions": 0.0,
             "employee_deductions": 0.0,
             "net_pay": 0.0,
+            "er_ss": 0.0,
+            "er_med": 0.0,
+            "futa": 0.0,
+            "ca_ui": 0.0,
+            "ca_ett": 0.0,
+            "er_other": 0.0,
             "employer_taxes": 0.0,
             "total_payroll_cost": 0.0,
         }
-        min_start = None
-        max_end = None
 
-        for ps in payslips:
-            ph = ps.pay_head_data or {}
+        er_capable_keys = {
+            "pretax_deductions",
+            "post_tax_deductions",
+            "tax_deductions",
+            "net_deductions",
+        }
+        all_ded_keys = (
+            "basic_pay_deductions",
+            "gross_pay_deductions",
+            "pretax_deductions",
+            "post_tax_deductions",
+            "tax_deductions",
+            "net_deductions",
+        )
+        ee_tax_field_map = {
+            "FIT": "fit",
+            "FICA_SS": "ee_ss",
+            "FICA_MED": "ee_med",
+            "CA_PIT": "ca_pit",
+            "CA_SDI": "ca_sdi",
+        }
+        er_tax_field_map = {
+            "FICA_SS": "er_ss",
+            "FICA_MED": "er_med",
+            "FUTA": "futa",
+            "CA_UI": "ca_ui",
+            "CA_ETT": "ca_ett",
+        }
+
+        for ps in payslip_list:
+            ph = getattr(ps, "pay_head_data", None) or {}
             basic_pay = float(ps.basic_pay or 0.0)
             gross_pay = float(ps.gross_pay or 0.0)
             deductions = float(ps.deduction or 0.0)
             net_pay = float(ps.net_pay or 0.0)
-            allowances_total = sum(float(a.get("amount") or 0.0) for a in (ph.get("allowances") or []))
+            allowances_total = sum(
+                float(a.get("amount") or 0.0) for a in (ph.get("allowances") or [])
+            )
 
-            employer_items, employer_total = _extract_employer_contributions(ph)
-            for item in employer_items:
-                title = item.get("title") or "Other Employer Tax"
-                employer_tax_breakdown[title] = round(
-                    employer_tax_breakdown.get(title, 0.0) + float(item.get("amount") or 0.0), 2
-                )
+            ps_vals = {
+                "fit": 0.0,
+                "ee_ss": 0.0,
+                "ee_med": 0.0,
+                "ca_pit": 0.0,
+                "ca_sdi": 0.0,
+                "ee_other_tax": 0.0,
+                "pretax_benefits": 0.0,
+                "post_tax_other": 0.0,
+                "loss_of_pay": 0.0,
+                "er_ss": 0.0,
+                "er_med": 0.0,
+                "futa": 0.0,
+                "ca_ui": 0.0,
+                "ca_ett": 0.0,
+                "er_other": 0.0,
+            }
 
             federal_tax = float(ph.get("federal_tax") or 0.0)
             if federal_tax > 0:
+                ps_vals["fit"] += federal_tax
                 emp_deduction_breakdown["Federal Tax"] = round(
                     emp_deduction_breakdown.get("Federal Tax", 0.0) + federal_tax, 2
                 )
+
             loss_of_pay = float(ph.get("loss_of_pay") or 0.0)
             if loss_of_pay > 0:
+                ps_vals["loss_of_pay"] += loss_of_pay
                 emp_deduction_breakdown["Loss of Pay"] = round(
                     emp_deduction_breakdown.get("Loss of Pay", 0.0) + loss_of_pay, 2
                 )
-            for list_key in (
-                "basic_pay_deductions",
-                "gross_pay_deductions",
-                "pretax_deductions",
-                "post_tax_deductions",
-                "tax_deductions",
-                "net_deductions",
-            ):
+
+            for list_key in all_ded_keys:
                 for d_item in ph.get(list_key) or []:
+                    title = d_item.get("title") or "Deduction"
+                    rep_type = classify_tax_reporting_type(
+                        title, deduction_type_map.get(d_item.get("deduction_id"))
+                    )
                     amt = float(d_item.get("amount") or 0.0)
                     if amt > 0:
-                        title = d_item.get("title") or "Deduction"
                         emp_deduction_breakdown[title] = round(
                             emp_deduction_breakdown.get(title, 0.0) + amt, 2
                         )
+                        if rep_type in ee_tax_field_map:
+                            ps_vals[ee_tax_field_map[rep_type]] += amt
+                        elif list_key == "tax_deductions":
+                            ps_vals["ee_other_tax"] += amt
+                        elif list_key == "pretax_deductions":
+                            ps_vals["pretax_benefits"] += amt
+                        else:
+                            ps_vals["post_tax_other"] += amt
+
+                    if list_key in er_capable_keys:
+                        er_amt = float(d_item.get("employer_contribution_amount") or 0.0)
+                        if er_amt > 0:
+                            er_title = d_item.get("title") or "Other Employer Tax"
+                            employer_tax_breakdown[er_title] = round(
+                                employer_tax_breakdown.get(er_title, 0.0) + er_amt, 2
+                            )
+                            er_field = er_tax_field_map.get(rep_type, "er_other")
+                            ps_vals[er_field] += er_amt
+
+            ps_ee_taxes = (
+                ps_vals["fit"]
+                + ps_vals["ee_ss"]
+                + ps_vals["ee_med"]
+                + ps_vals["ca_pit"]
+                + ps_vals["ca_sdi"]
+                + ps_vals["ee_other_tax"]
+            )
+            ps_other_ded = (
+                ps_vals["pretax_benefits"]
+                + ps_vals["post_tax_other"]
+                + ps_vals["loss_of_pay"]
+                + ps_vals["ee_other_tax"]
+            )
+            ps_er_total = (
+                ps_vals["er_ss"]
+                + ps_vals["er_med"]
+                + ps_vals["futa"]
+                + ps_vals["ca_ui"]
+                + ps_vals["ca_ett"]
+                + ps_vals["er_other"]
+            )
 
             emp = ps.employee_id
             emp_id = emp.id
             if emp_id not in employee_map:
                 employee_map[emp_id] = {
+                    "employee_id": emp_id,
                     "employee_name": emp.get_full_name(),
                     "badge_id": getattr(emp, "badge_id", "") or "",
                     "payslip_count": 0,
                     "basic_pay": 0.0,
                     "allowances": 0.0,
                     "gross_pay": 0.0,
+                    "fit": 0.0,
+                    "ee_ss": 0.0,
+                    "ee_med": 0.0,
+                    "ca_pit": 0.0,
+                    "ca_sdi": 0.0,
+                    "other_deductions": 0.0,
                     "deductions": 0.0,
                     "net_pay": 0.0,
+                    "er_ss": 0.0,
+                    "er_med": 0.0,
+                    "futa": 0.0,
+                    "ca_ui": 0.0,
+                    "ca_ett": 0.0,
+                    "er_other": 0.0,
                     "employer_taxes": 0.0,
                     "total_cost": 0.0,
+                    "ytd_gross_pay": 0.0,
+                    "ytd_net_pay": 0.0,
                 }
             erow = employee_map[emp_id]
             erow["payslip_count"] += 1
             erow["basic_pay"] = round(erow["basic_pay"] + basic_pay, 2)
             erow["allowances"] = round(erow["allowances"] + allowances_total, 2)
             erow["gross_pay"] = round(erow["gross_pay"] + gross_pay, 2)
+            erow["fit"] = round(erow["fit"] + ps_vals["fit"], 2)
+            erow["ee_ss"] = round(erow["ee_ss"] + ps_vals["ee_ss"], 2)
+            erow["ee_med"] = round(erow["ee_med"] + ps_vals["ee_med"], 2)
+            erow["ca_pit"] = round(erow["ca_pit"] + ps_vals["ca_pit"], 2)
+            erow["ca_sdi"] = round(erow["ca_sdi"] + ps_vals["ca_sdi"], 2)
+            erow["other_deductions"] = round(erow["other_deductions"] + ps_other_ded, 2)
             erow["deductions"] = round(erow["deductions"] + deductions, 2)
             erow["net_pay"] = round(erow["net_pay"] + net_pay, 2)
-            erow["employer_taxes"] = round(erow["employer_taxes"] + employer_total, 2)
+            erow["er_ss"] = round(erow["er_ss"] + ps_vals["er_ss"], 2)
+            erow["er_med"] = round(erow["er_med"] + ps_vals["er_med"], 2)
+            erow["futa"] = round(erow["futa"] + ps_vals["futa"], 2)
+            erow["ca_ui"] = round(erow["ca_ui"] + ps_vals["ca_ui"], 2)
+            erow["ca_ett"] = round(erow["ca_ett"] + ps_vals["ca_ett"], 2)
+            erow["er_other"] = round(erow["er_other"] + ps_vals["er_other"], 2)
+            erow["employer_taxes"] = round(erow["employer_taxes"] + ps_er_total, 2)
             erow["total_cost"] = round(erow["gross_pay"] + erow["employer_taxes"], 2)
 
             totals["payslip_count"] += 1
             totals["basic_pay"] = round(totals["basic_pay"] + basic_pay, 2)
             totals["allowances"] = round(totals["allowances"] + allowances_total, 2)
             totals["gross_pay"] = round(totals["gross_pay"] + gross_pay, 2)
+            for k in (
+                "pretax_benefits",
+                "post_tax_other",
+                "loss_of_pay",
+                "fit",
+                "ee_ss",
+                "ee_med",
+                "ca_pit",
+                "ca_sdi",
+                "ee_other_tax",
+                "er_ss",
+                "er_med",
+                "futa",
+                "ca_ui",
+                "ca_ett",
+                "er_other",
+            ):
+                totals[k] = round(totals[k] + ps_vals[k], 2)
+            totals["employee_taxes"] = round(totals["employee_taxes"] + ps_ee_taxes, 2)
+            totals["other_deductions"] = round(totals["other_deductions"] + ps_other_ded, 2)
             totals["employee_deductions"] = round(totals["employee_deductions"] + deductions, 2)
             totals["net_pay"] = round(totals["net_pay"] + net_pay, 2)
-            totals["employer_taxes"] = round(totals["employer_taxes"] + employer_total, 2)
+            totals["employer_taxes"] = round(totals["employer_taxes"] + ps_er_total, 2)
 
+        totals["employee_count"] = len(employee_map)
+        totals["total_payroll_cost"] = round(
+            totals["gross_pay"] + totals["employer_taxes"], 2
+        )
+
+        eftps_941_ss = round(totals["ee_ss"] + totals["er_ss"], 2)
+        eftps_941_med = round(totals["ee_med"] + totals["er_med"], 2)
+        eftps_941_total = round(totals["fit"] + eftps_941_ss + eftps_941_med, 2)
+        eftps_total = round(eftps_941_total + totals["futa"], 2)
+        ca_edd_total = round(
+            totals["ca_pit"] + totals["ca_sdi"] + totals["ca_ui"] + totals["ca_ett"], 2
+        )
+        agency = {
+            "eftps_941_fit": totals["fit"],
+            "eftps_941_ss": eftps_941_ss,
+            "eftps_941_med": eftps_941_med,
+            "eftps_941_total": eftps_941_total,
+            "eftps_940_futa": totals["futa"],
+            "eftps_total": eftps_total,
+            "ca_pit": totals["ca_pit"],
+            "ca_sdi": totals["ca_sdi"],
+            "ca_ui": totals["ca_ui"],
+            "ca_ett": totals["ca_ett"],
+            "ca_edd_total": ca_edd_total,
+            "combined_agency_total": round(eftps_total + ca_edd_total, 2),
+        }
+
+        return {
+            "totals": totals,
+            "agency": agency,
+            "employee_map": employee_map,
+            "employee_rows": list(employee_map.values()),
+            "employee_deduction_breakdown": [
+                {"title": k, "amount": v} for k, v in emp_deduction_breakdown.items()
+            ],
+            "employer_tax_breakdown": [
+                {"title": k, "amount": v} for k, v in employer_tax_breakdown.items()
+            ],
+        }
+
+    def _build_payroll_summary_context(request):
+        import datetime
+        from report.forms.year_end_tax import _company_employer_state_id
+
+        filtered_payslips = _filtered_payslips_from_request(request)
+        period_list = list(filtered_payslips)
+        comp = (
+            _get_selected_company(request)
+            or Company.objects.filter(hq=True).first()
+            or Company.objects.first()
+        )
+
+        company_name = getattr(comp, "company", "Horilla HR") if comp else "Horilla HR"
+        company_address = ", ".join(
+            part
+            for part in [
+                getattr(comp, "address", "") if comp else "",
+                getattr(comp, "city", "") if comp else "",
+                getattr(comp, "state", "") if comp else "",
+                getattr(comp, "zip", "") if comp else "",
+            ]
+            if part
+        )
+        employer_ein = getattr(comp, "company_registration_number", "") if comp else ""
+        employer_state_id = _company_employer_state_id(comp)
+        currency = getattr(PayrollSettings.objects.first(), "currency_symbol", "$") or "$"
+
+        min_start = None
+        max_end = None
+        for ps in period_list:
             if ps.start_date and (min_start is None or ps.start_date < min_start):
                 min_start = ps.start_date
             if ps.end_date and (max_end is None or ps.end_date > max_end):
                 max_end = ps.end_date
-
-        totals["employee_count"] = len(employee_map)
-        totals["total_payroll_cost"] = round(totals["gross_pay"] + totals["employer_taxes"], 2)
 
         req_start = request.GET.get("start_date_from")
         req_end = request.GET.get("end_date_till") or request.GET.get("start_date_till")
@@ -1480,19 +1740,88 @@ if apps.is_installed("payroll"):
         else:
             period_label = "All Periods"
 
+        ytd_cutoff = parse_date(req_end or "") or max_end or min_start or datetime.date.today()
+        ytd_year = ytd_cutoff.year
+        ytd_label = f"{ytd_year}-01-01 to {ytd_cutoff.isoformat()}"
+
+        ytd_list = _ytd_payslips_for_summary(request, filtered_payslips, ytd_year, ytd_cutoff)
+        deduction_type_map = _deduction_type_map_for_payslips(
+            period_list if len(ytd_list) == len(period_list) else (period_list + ytd_list)
+        )
+
+        period_summary = _aggregate_payroll_summary(period_list, deduction_type_map)
+        ytd_summary = _aggregate_payroll_summary(ytd_list, deduction_type_map)
+
+        ytd_emp_map = ytd_summary["employee_map"]
+        for row in period_summary["employee_rows"]:
+            ytd_row = ytd_emp_map.get(row["employee_id"])
+            if ytd_row:
+                row["ytd_gross_pay"] = ytd_row["gross_pay"]
+                row["ytd_net_pay"] = ytd_row["net_pay"]
+
+        p_totals = period_summary["totals"]
+        y_totals = ytd_summary["totals"]
+        p_agency = period_summary["agency"]
+        y_agency = ytd_summary["agency"]
+
+        company_ledger_rows = [
+            {"label": "Basic / Regular Pay", "period": p_totals["basic_pay"], "ytd": y_totals["basic_pay"], "kind": "item"},
+            {"label": "Allowances / Additional Earnings", "period": p_totals["allowances"], "ytd": y_totals["allowances"], "kind": "item"},
+            {"label": "Gross Pay", "period": p_totals["gross_pay"], "ytd": y_totals["gross_pay"], "kind": "subtotal"},
+            {"label": "Pre-Tax Deductions", "period": p_totals["pretax_benefits"], "ytd": y_totals["pretax_benefits"], "kind": "item"},
+            {"label": "Federal Income Tax Withheld (FIT)", "period": p_totals["fit"], "ytd": y_totals["fit"], "kind": "item"},
+            {"label": "Social Security Tax (Employee)", "period": p_totals["ee_ss"], "ytd": y_totals["ee_ss"], "kind": "item"},
+            {"label": "Medicare Tax (Employee)", "period": p_totals["ee_med"], "ytd": y_totals["ee_med"], "kind": "item"},
+            {"label": "California PIT Withheld", "period": p_totals["ca_pit"], "ytd": y_totals["ca_pit"], "kind": "item"},
+            {"label": "California SDI Withheld", "period": p_totals["ca_sdi"], "ytd": y_totals["ca_sdi"], "kind": "item"},
+            {"label": "Post-Tax Deductions & Loss of Pay", "period": round(p_totals["post_tax_other"] + p_totals["loss_of_pay"] + p_totals["ee_other_tax"], 2), "ytd": round(y_totals["post_tax_other"] + y_totals["loss_of_pay"] + y_totals["ee_other_tax"], 2), "kind": "item"},
+            {"label": "Total Employee Taxes & Deductions", "period": p_totals["employee_deductions"], "ytd": y_totals["employee_deductions"], "kind": "subtotal"},
+            {"label": "Net Pay (Employee Take-Home)", "period": p_totals["net_pay"], "ytd": y_totals["net_pay"], "kind": "total"},
+            {"label": "Social Security Tax (Employer)", "period": p_totals["er_ss"], "ytd": y_totals["er_ss"], "kind": "item"},
+            {"label": "Medicare Tax (Employer)", "period": p_totals["er_med"], "ytd": y_totals["er_med"], "kind": "item"},
+            {"label": "Federal Unemployment (FUTA / Form 940)", "period": p_totals["futa"], "ytd": y_totals["futa"], "kind": "item"},
+            {"label": "California Unemployment (CA UI)", "period": p_totals["ca_ui"], "ytd": y_totals["ca_ui"], "kind": "item"},
+            {"label": "California Employment Training Tax (CA ETT)", "period": p_totals["ca_ett"], "ytd": y_totals["ca_ett"], "kind": "item"},
+            {"label": "Total Employer Payroll Taxes", "period": p_totals["employer_taxes"], "ytd": y_totals["employer_taxes"], "kind": "subtotal"},
+            {"label": "Total Payroll Cost (Gross + Employer Taxes)", "period": p_totals["total_payroll_cost"], "ytd": y_totals["total_payroll_cost"], "kind": "grand_total"},
+        ]
+
+        eftps_rows = [
+            {"label": "Federal Income Tax Withheld (FIT)", "period": p_agency["eftps_941_fit"], "ytd": y_agency["eftps_941_fit"], "kind": "item"},
+            {"label": "Social Security (Employee + Employer)", "period": p_agency["eftps_941_ss"], "ytd": y_agency["eftps_941_ss"], "kind": "item"},
+            {"label": "Medicare (Employee + Employer)", "period": p_agency["eftps_941_med"], "ytd": y_agency["eftps_941_med"], "kind": "item"},
+            {"label": "Form 941 Tax Liability Subtotal", "period": p_agency["eftps_941_total"], "ytd": y_agency["eftps_941_total"], "kind": "subtotal"},
+            {"label": "Federal Unemployment (Form 940 / FUTA)", "period": p_agency["eftps_940_futa"], "ytd": y_agency["eftps_940_futa"], "kind": "item"},
+            {"label": "Total Federal / EFTPS Tax Liability", "period": p_agency["eftps_total"], "ytd": y_agency["eftps_total"], "kind": "total"},
+        ]
+
+        ca_edd_rows = [
+            {"label": "CA Personal Income Tax Withheld (PIT)", "period": p_agency["ca_pit"], "ytd": y_agency["ca_pit"], "kind": "item"},
+            {"label": "CA State Disability Insurance (SDI)", "period": p_agency["ca_sdi"], "ytd": y_agency["ca_sdi"], "kind": "item"},
+            {"label": "CA Unemployment Insurance (UI - Employer)", "period": p_agency["ca_ui"], "ytd": y_agency["ca_ui"], "kind": "item"},
+            {"label": "CA Employment Training Tax (ETT - Employer)", "period": p_agency["ca_ett"], "ytd": y_agency["ca_ett"], "kind": "item"},
+            {"label": "Total California / EDD Tax Liability", "period": p_agency["ca_edd_total"], "ytd": y_agency["ca_edd_total"], "kind": "total"},
+        ]
+
         return {
             "company_name": company_name,
             "company_address": company_address,
+            "employer_ein": employer_ein,
+            "employer_state_id": employer_state_id,
             "currency": currency,
             "period_label": period_label,
-            "totals": totals,
-            "employee_rows": list(employee_map.values()),
-            "employee_deduction_breakdown": [
-                {"title": k, "amount": v} for k, v in emp_deduction_breakdown.items()
-            ],
-            "employer_tax_breakdown": [
-                {"title": k, "amount": v} for k, v in employer_tax_breakdown.items()
-            ],
+            "ytd_label": ytd_label,
+            "generated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "totals": p_totals,
+            "ytd_totals": y_totals,
+            "agency": p_agency,
+            "ytd_agency": y_agency,
+            "company_ledger_rows": company_ledger_rows,
+            "eftps_rows": eftps_rows,
+            "ca_edd_rows": ca_edd_rows,
+            "employee_rows": period_summary["employee_rows"],
+            "employee_deduction_breakdown": period_summary["employee_deduction_breakdown"],
+            "employer_tax_breakdown": period_summary["employer_tax_breakdown"],
             "query_string": request.GET.urlencode(),
         }
 

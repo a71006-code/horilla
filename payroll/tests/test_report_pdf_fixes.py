@@ -439,7 +439,7 @@ class ReportPdfFixesTestCase(SimpleTestCase):
             },
         )
         with patch("report.views.payroll_report._filtered_payslips_from_request", return_value=[ps]), patch(
-            "report.views.payroll_report._get_selected_company", return_value=MagicMock(company="Ali", address="1234 Market St", city="SF", state="CA", zip="94103")
+            "report.views.payroll_report._get_selected_company", return_value=MagicMock(company="Ali", company_registration_number="94-1234567", address="1234 Market St", city="SF", state="CA", zip="94103")
         ), patch("report.views.payroll_report.PayrollSettings") as mock_settings:
             mock_settings.objects.first.return_value = MagicMock(currency_symbol="$")
 
@@ -454,14 +454,38 @@ class ReportPdfFixesTestCase(SimpleTestCase):
             html_req.session.session_key = "test-session"
 
             # Verify template compiles cleanly and context has exact totals/breakdowns
+            from django.template.loader import render_to_string
+            import fitz
+
             get_template("report/payroll_summary.html")
-            ctx = _build_payroll_summary_context(html_req)
+            with patch("report.forms.year_end_tax._company_employer_state_id", return_value="123-4567-8"):
+                ctx = _build_payroll_summary_context(html_req)
+
             self.assertEqual(ctx["totals"]["gross_pay"], 25000.0)
             self.assertEqual(ctx["totals"]["employee_deductions"], 3430.1)
             self.assertEqual(ctx["totals"]["net_pay"], 21569.9)
             self.assertEqual(ctx["totals"]["employer_taxes"], 2304.5)
             self.assertEqual(ctx["totals"]["total_payroll_cost"], 27304.5)
-            self.assertEqual(ctx["employee_rows"][0]["employee_name"], "Alex Rivera")
+            self.assertEqual(ctx["agency"]["eftps_941_total"], 4715.0)
+            self.assertEqual(ctx["agency"]["eftps_940_futa"], 147.0)
+            self.assertEqual(ctx["agency"]["eftps_total"], 4862.0)
+            self.assertEqual(ctx["agency"]["ca_edd_total"], 872.6)
+            self.assertEqual(ctx["agency"]["combined_agency_total"], 5734.6)
+
+            emp_row = ctx["employee_rows"][0]
+            self.assertEqual(emp_row["employee_name"], "Alex Rivera")
+            self.assertEqual(emp_row["fit"], 890.0)
+            self.assertEqual(emp_row["ee_ss"], 1550.0)
+            self.assertEqual(emp_row["ee_med"], 362.5)
+            self.assertEqual(emp_row["ca_pit"], 302.6)
+            self.assertEqual(emp_row["ca_sdi"], 325.0)
+            self.assertEqual(emp_row["ytd_gross_pay"], 25000.0)
+
+            rendered_pdf_html = render_to_string("report/payroll_summary_pdf.html", ctx)
+            self.assertIn("Agency Tax Liability Summary", rendered_pdf_html)
+            self.assertIn("4862.00", rendered_pdf_html)
+            self.assertIn("872.60", rendered_pdf_html)
+            self.assertNotIn("Record confirmed deposit", rendered_pdf_html)
 
             with patch("report.views.payroll_report.render") as mock_render:
                 mock_render.return_value = HttpResponse("ok")
@@ -472,10 +496,104 @@ class ReportPdfFixesTestCase(SimpleTestCase):
             pdf_req = rf.get("/report/payroll-summary-pdf/")
             pdf_req.user = user
             pdf_req.session = html_req.session
-            pdf_resp = payroll_summary_pdf(pdf_req)
+            with patch("report.forms.year_end_tax._company_employer_state_id", return_value="123-4567-8"):
+                pdf_resp = payroll_summary_pdf(pdf_req)
             self.assertEqual(pdf_resp.status_code, 200)
             self.assertEqual(pdf_resp["Content-Type"], "application/pdf")
             self.assertTrue(pdf_resp.content.startswith(b"%PDF-"))
+
+            doc = fitz.open(stream=pdf_resp.content, filetype="pdf")
+            pdf_text = "\n".join(page.get_text() for page in doc)
+            doc.close()
+            self.assertIn("4862.00", pdf_text)
+            self.assertIn("872.60", pdf_text)
+            self.assertIn("94-1234567", pdf_text)
+            self.assertIn("Alex Rivera", pdf_text)
+
+    def test_classify_tax_reporting_type_and_ytd_accumulation(self):
+        from datetime import date
+        from payroll.methods.tax_reporting import classify_tax_reporting_type
+        from report.views.payroll_report import _build_payroll_summary_context
+
+        self.assertEqual(classify_tax_reporting_type("Social Security"), "FICA_SS")
+        self.assertEqual(classify_tax_reporting_type("Medicare"), "FICA_MED")
+        self.assertEqual(classify_tax_reporting_type("FUTA"), "FUTA")
+        self.assertEqual(classify_tax_reporting_type("CA-UI"), "CA_UI")
+        self.assertEqual(classify_tax_reporting_type("CA ETT"), "CA_ETT")
+        self.assertEqual(classify_tax_reporting_type("CA Tax"), "CA_PIT")
+        self.assertEqual(classify_tax_reporting_type("California SDI - Employee"), "CA_SDI")
+        self.assertEqual(classify_tax_reporting_type("Custom", "FUTA"), "FUTA")
+
+        rf = RequestFactory()
+        user = MagicMock(is_authenticated=True, is_active=True, is_superuser=True)
+        user.has_perm.return_value = True
+        emp = MagicMock(id=4, badge_id="PEP0004")
+        emp.get_full_name.return_value = "Alex Rivera"
+
+        q1_ps = MagicMock(
+            id=10,
+            employee_id=emp,
+            basic_pay=10000.0,
+            gross_pay=10000.0,
+            deduction=1000.0,
+            net_pay=9000.0,
+            start_date=date(2026, 3, 15),
+            end_date=date(2026, 3, 31),
+            pay_head_data={
+                "allowances": [],
+                "federal_tax": 500.0,
+                "tax_deductions": [
+                    {"title": "CA Tax", "amount": 200.0, "employer_contribution_amount": 0.0},
+                    {"title": "FUTA", "amount": 0.0, "employer_contribution_amount": 60.0},
+                ],
+            },
+        )
+        q4_ps = MagicMock(
+            id=27,
+            employee_id=emp,
+            basic_pay=25000.0,
+            gross_pay=25000.0,
+            deduction=3430.1,
+            net_pay=21569.9,
+            start_date=date(2026, 11, 30),
+            end_date=date(2026, 11, 30),
+            pay_head_data={
+                "allowances": [],
+                "federal_tax": 890.0,
+                "tax_deductions": [
+                    {"title": "Social Security", "amount": 1550.0, "employer_contribution_amount": 1550.0},
+                    {"title": "Medicare", "amount": 362.5, "employer_contribution_amount": 362.5},
+                    {"title": "CA Tax", "amount": 302.6, "employer_contribution_amount": 0.0},
+                    {"title": "California SDI - Employee", "amount": 325.0, "employer_contribution_amount": 0.0},
+                    {"title": "FUTA", "amount": 0.0, "employer_contribution_amount": 147.0},
+                    {"title": "CA-UI", "amount": 0.0, "employer_contribution_amount": 238.0},
+                    {"title": "CA ETT", "amount": 0.0, "employer_contribution_amount": 7.0},
+                ],
+            },
+        )
+
+        req = rf.get("/report/payroll-summary/?start_date_from=2026-10-01&start_date_till=2026-12-31")
+        req.user = user
+        req.session = MagicMock()
+        req.session.get.return_value = None
+
+        with patch("report.views.payroll_report._filtered_payslips_from_request", return_value=[q4_ps]), patch(
+            "report.views.payroll_report._ytd_payslips_for_summary", return_value=[q1_ps, q4_ps]
+        ), patch(
+            "report.views.payroll_report._get_selected_company", return_value=MagicMock(company="Ali", address="1234 Market St", city="SF", state="CA", zip="94103")
+        ), patch("report.views.payroll_report.PayrollSettings") as mock_settings, patch(
+            "report.forms.year_end_tax._company_employer_state_id", return_value="123-4567-8"
+        ):
+            mock_settings.objects.first.return_value = MagicMock(currency_symbol="$")
+            ctx = _build_payroll_summary_context(req)
+
+        self.assertEqual(ctx["totals"]["gross_pay"], 25000.0)
+        self.assertEqual(ctx["ytd_totals"]["gross_pay"], 35000.0)
+        self.assertEqual(ctx["agency"]["eftps_total"], 4862.0)
+        self.assertEqual(ctx["ytd_agency"]["eftps_total"], 5422.0)
+        self.assertEqual(ctx["agency"]["ca_edd_total"], 872.6)
+        self.assertEqual(ctx["ytd_agency"]["ca_edd_total"], 1072.6)
+        self.assertEqual(ctx["employee_rows"][0]["ytd_gross_pay"], 35000.0)
 
     def test_w2_w3_context_subtracts_pretax_deductions_and_uses_2026_ss_fallback(self):
         from datetime import date

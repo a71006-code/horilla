@@ -1,6 +1,33 @@
+import re
+
 from django.utils.translation import gettext as _
 from payroll.models.models import Payslip, Deduction
 from django.db.models import Sum
+
+
+TAX_REPORTING_KEYWORDS = (
+    ("FICA_SS", ("social security", "soc sec", "fica ss", "oasdi", "social", "ss tax")),
+    ("FICA_MED", ("medicare", "fica med", "med tax", "hospital")),
+    ("FUTA", ("futa", "federal unemployment", "fed unemp", "unemployment tax")),
+    ("CA_SDI", ("ca sdi", "casdi", "disability", "state disability", "sdi", "s.d.i.")),
+    ("CA_ETT", ("ca ett", "caett", "training tax", "employment training", "ett", "e.t.t.")),
+    ("CA_UI", ("ca ui", "caui", "ca unemployment", "state unemployment", "sui", "u.i.")),
+    ("CA_PIT", ("ca tax", "california", "ca pit", "state income", "sit", "personal income", "pit", "ca withholding", "state withholding", "ca sit", "ca p.i.t.")),
+    ("FIT", ("federal tax", "fed tax", "fit", "federal withholding", "income tax", "withholding")),
+)
+
+
+def classify_tax_reporting_type(title, reporting_type=None):
+    """Return canonical statutory tax code from explicit reporting_type or title."""
+    if reporting_type:
+        return reporting_type
+    title_norm = re.sub(r"[-_]+", " ", str(title or "").lower()).strip()
+    if not title_norm:
+        return None
+    for code, keywords in TAX_REPORTING_KEYWORDS:
+        if any(kw in title_norm for kw in keywords):
+            return code
+    return None
 
 
 def taxable_gross_from_pay_head(pay_head_data, fallback):
@@ -183,28 +210,11 @@ def calculate_tax_liability(payslips, company=None):
             config = deduction_configs.get(did)
             if not config: continue
             
-            title_lower = config["title"].lower()
-            reporting_type = config["tax_reporting_type"]
-            
             # --- Auto-Detect Logic (Migration compatibility) ---
             # If tax_reporting_type is None, guess based on title (Backward Compat)
-            if not reporting_type:
-                # Social Security / OASDI
-                if any(x in title_lower for x in ["social security", "soc sec", "fica ss", "oasdi", "social", "ss tax"]): reporting_type = "FICA_SS"
-                # Medicare
-                elif any(x in title_lower for x in ["medicare", "fica med", "med tax", "hospital"]): reporting_type = "FICA_MED"
-                # FUTA
-                elif any(x in title_lower for x in ["futa", "federal unemployment", "fed unemp", "unemployment tax"]): reporting_type = "FUTA"
-                # CA SDI
-                elif any(x in title_lower for x in ["ca sdi", "casdi", "disability", "state disability", "sdi", "s.d.i."]): reporting_type = "CA_SDI"
-                # CA ETT
-                elif any(x in title_lower for x in ["ca ett", "caett", "training tax", "employment training", "ett", "e.t.t."]): reporting_type = "CA_ETT"
-                # CA UI
-                elif any(x in title_lower for x in ["ca ui", "caui", "ca unemployment", "state unemployment", "sui", "u.i."]): reporting_type = "CA_UI"
-                # CA PIT / State Income Tax
-                elif any(x in title_lower for x in ["ca tax", "california", "ca pit", "state income", "sit", "personal income", "pit", "ca withholding", "state withholding", "ca sit", "ca p.i.t."]): reporting_type = "CA_PIT"
-                # Federal Income Tax
-                elif any(x in title_lower for x in ["federal tax", "fed tax", "fit", "federal withholding", "income tax", "withholding"]): reporting_type = "FIT"
+            reporting_type = classify_tax_reporting_type(
+                config["title"], config["tax_reporting_type"]
+            )
 
             employer_rate = safefloat(config["employer_rate"])
             
