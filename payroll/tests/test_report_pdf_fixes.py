@@ -691,3 +691,154 @@ class ReportPdfFixesTestCase(SimpleTestCase):
         ]
         self.assertTrue(Path(filler._resolve_form_path("fw2.pdf")).exists())
         self.assertTrue(Path(filler._resolve_form_path("fw3.pdf")).exists())
+
+    def test_payroll_summary_tax_rates_and_phaseout_amounts(self):
+        from datetime import date
+        from pathlib import Path
+        from django.template import Context, Template
+        from django.template.loader import get_template
+        from report.views.payroll_report import _build_payroll_summary_context, payroll_summary_pdf
+
+        rf = RequestFactory()
+        user = MagicMock(is_authenticated=True, is_active=True, is_superuser=True)
+        user.has_perm.return_value = True
+
+        emp1 = MagicMock(id=4, badge_id="PEP0004")
+        emp1.get_full_name.return_value = "Alex Rivera"
+        emp2 = MagicMock(id=5, badge_id="PEP0005")
+        emp2.get_full_name.return_value = "Taylor Chen"
+
+        ps1 = MagicMock(
+            id=27,
+            employee_id=emp1,
+            basic_pay=25000.0,
+            gross_pay=25000.0,
+            deduction=3430.1,
+            net_pay=21569.9,
+            start_date=date(2026, 11, 30),
+            end_date=date(2026, 11, 30),
+            pay_head_data={
+                "allowances": [],
+                "federal_tax": 890.0,
+                "tax_deductions": [
+                    {"deduction_id": 3, "title": "Social Security", "amount": 1550.0, "employer_contribution_rate": 6.2, "employer_contribution_amount": 1550.0},
+                    {"deduction_id": 5, "title": "Medicare", "amount": 362.5, "employer_contribution_rate": 1.45, "employer_contribution_amount": 362.5},
+                    {"deduction_id": 6, "title": "CA Tax", "amount": 302.6, "employer_contribution_rate": 0.0, "employer_contribution_amount": 0.0},
+                    {"deduction_id": 7, "title": "California SDI - Employee", "amount": 325.0, "employer_contribution_rate": 0.0, "employer_contribution_amount": 0.0},
+                    {"deduction_id": 8, "title": "FUTA", "amount": 0.0, "employer_contribution_rate": 2.1, "employer_contribution_amount": 147.0},
+                    {"deduction_id": 9, "title": "CA-UI", "amount": 0.0, "employer_contribution_rate": 3.4, "employer_contribution_amount": 238.0},
+                    {"deduction_id": 10, "title": "CA ETT", "amount": 0.0, "employer_contribution_rate": 0.1, "employer_contribution_amount": 7.0},
+                ],
+            },
+        )
+        ps2 = MagicMock(
+            id=28,
+            employee_id=emp2,
+            basic_pay=210000.0,
+            gross_pay=210000.0,
+            deduction=20000.0,
+            net_pay=190000.0,
+            start_date=date(2026, 11, 30),
+            end_date=date(2026, 11, 30),
+            pay_head_data={
+                "allowances": [],
+                "federal_tax": 4000.0,
+                "tax_deductions": [
+                    {"deduction_id": 3, "title": "Social Security", "amount": 11439.0, "employer_contribution_rate": 6.2, "employer_contribution_amount": 11439.0},
+                    {"deduction_id": 5, "title": "Medicare", "amount": 3135.0, "employer_contribution_rate": 1.45, "employer_contribution_amount": 3045.0},
+                    {"deduction_id": 6, "title": "CA Tax", "amount": 1700.0, "employer_contribution_rate": 0.0, "employer_contribution_amount": 0.0},
+                    {"deduction_id": 7, "title": "California SDI - Employee", "amount": 2730.0, "employer_contribution_rate": 0.0, "employer_contribution_amount": 0.0},
+                    {"deduction_id": 8, "title": "FUTA", "amount": 0.0, "employer_contribution_rate": 2.1, "employer_contribution_amount": 147.0},
+                    {"deduction_id": 9, "title": "CA-UI", "amount": 0.0, "employer_contribution_rate": 3.4, "employer_contribution_amount": 238.0},
+                    {"deduction_id": 10, "title": "CA ETT", "amount": 0.0, "employer_contribution_rate": 0.1, "employer_contribution_amount": 7.0},
+                ],
+            },
+        )
+
+        deduction_rows = [
+            {"id": 3, "title": "Social Security", "rate": 6.2, "employer_rate": 6.2, "has_max_limit": True, "maximum_amount": 184500.0, "based_on": "gross_pay", "tax_reporting_type": "FICA_SS"},
+            {"id": 5, "title": "Medicare", "rate": 1.45, "employer_rate": 1.45, "has_max_limit": False, "maximum_amount": None, "based_on": "gross_pay", "tax_reporting_type": "FICA_MED"},
+            {"id": 6, "title": "CA Tax", "rate": 0.0, "employer_rate": 0.0, "has_max_limit": False, "maximum_amount": None, "based_on": "ca_state_tax", "tax_reporting_type": "CA_PIT"},
+            {"id": 7, "title": "California SDI - Employee", "rate": 1.3, "employer_rate": 0.0, "has_max_limit": False, "maximum_amount": None, "based_on": "gross_pay", "tax_reporting_type": "CA_SDI"},
+            {"id": 8, "title": "FUTA", "rate": 0.0, "employer_rate": 2.1, "has_max_limit": True, "maximum_amount": 7000.0, "based_on": "gross_pay", "tax_reporting_type": "FUTA"},
+            {"id": 9, "title": "CA-UI", "rate": 0.0, "employer_rate": 3.4, "has_max_limit": True, "maximum_amount": 7000.0, "based_on": "gross_pay", "tax_reporting_type": "CA_UI"},
+            {"id": 10, "title": "CA ETT", "rate": 0.0, "employer_rate": 0.1, "has_max_limit": True, "maximum_amount": 7000.0, "based_on": "gross_pay", "tax_reporting_type": "CA_ETT"},
+        ]
+
+        req = rf.get("/report/payroll-summary/")
+        req.user = user
+        req.session = MagicMock()
+        req.session.get.return_value = None
+
+        with patch("report.views.payroll_report._filtered_payslips_from_request", return_value=[ps1, ps2]), patch(
+            "report.views.payroll_report._get_selected_company", return_value=MagicMock(company="Ali", company_registration_number="94-1234567", address="1234 Market St", city="SF", state="CA", zip="94103")
+        ), patch("report.views.payroll_report.PayrollSettings") as mock_settings, patch(
+            "report.forms.year_end_tax._company_employer_state_id", return_value="123-4567-8"
+        ), patch("payroll.models.models.Deduction.objects.filter") as mock_ded_filter:
+            mock_settings.objects.first.return_value = MagicMock(currency_symbol="$")
+            mock_ded_filter.return_value.values.return_value = deduction_rows
+
+            ctx = _build_payroll_summary_context(req)
+            get_template("report/payroll_summary.html")
+            raw_html = Path("report/templates/report/payroll_summary.html").read_text(encoding="utf-8")
+            rendered_html = Template(
+                raw_html.replace('{% extends "index.html" %}', "")
+            ).render(Context(ctx))
+            pdf_req = rf.get("/report/payroll-summary-pdf/")
+            pdf_req.user = user
+            pdf_req.session = req.session
+            pdf_resp = payroll_summary_pdf(pdf_req)
+
+        by_code = {r["code"]: r for r in ctx["tax_rate_phaseout_rows"]}
+        self.assertEqual(by_code["FICA_SS"]["ee_rate_display"], "6.20%")
+        self.assertEqual(by_code["FICA_SS"]["er_rate_display"], "6.20%")
+        self.assertEqual(by_code["FICA_SS"]["cap_display"], "$184,500.00")
+        self.assertEqual(by_code["FICA_SS"]["ytd_subject_wages"], 235000.0)
+        self.assertEqual(by_code["FICA_SS"]["ytd_taxable_wages"], 209500.0)
+        self.assertEqual(by_code["FICA_SS"]["phased_out_wages"], 25500.0)
+        self.assertEqual(by_code["FICA_SS"]["remaining_cap"], 159500.0)
+
+        self.assertEqual(by_code["FUTA"]["er_rate_display"], "2.10%")
+        self.assertEqual(by_code["FUTA"]["cap_display"], "$7,000.00")
+        self.assertEqual(by_code["FUTA"]["ytd_taxable_wages"], 14000.0)
+        self.assertEqual(by_code["FUTA"]["phased_out_wages"], 221000.0)
+        self.assertEqual(by_code["FUTA"]["remaining_cap"], 0.0)
+
+        self.assertEqual(by_code["FICA_MED"]["addl_threshold_excess"], 10000.0)
+        self.assertEqual(by_code["CA_UI"]["er_rate_display"], "3.40%")
+        self.assertEqual(by_code["CA_ETT"]["er_rate_display"], "0.10%")
+        self.assertEqual(by_code["CA_SDI"]["ee_rate_display"], "1.30%")
+
+        emp_by_id = {r["employee_id"]: r for r in ctx["employee_phaseout_rows"]}
+        self.assertEqual(emp_by_id[4]["u7_taxable"], 7000.0)
+        self.assertEqual(emp_by_id[4]["u7_phased_out"], 18000.0)
+        self.assertEqual(emp_by_id[4]["u7_remaining"], 0.0)
+        self.assertEqual(emp_by_id[4]["u7_status"], "Capped")
+        self.assertEqual(emp_by_id[4]["ss_remaining"], 159500.0)
+        self.assertEqual(emp_by_id[4]["ss_status"], "Active")
+
+        self.assertEqual(emp_by_id[5]["ss_taxable"], 184500.0)
+        self.assertEqual(emp_by_id[5]["ss_phased_out"], 25500.0)
+        self.assertEqual(emp_by_id[5]["ss_remaining"], 0.0)
+        self.assertEqual(emp_by_id[5]["ss_status"], "Capped")
+
+        self.assertIn("Tax Rates & Wage Base Phase-Out Schedule", rendered_html)
+        self.assertIn("$184,500.00", rendered_html)
+        self.assertIn("$18,000.00", rendered_html)
+        self.assertIn("$25,500.00", rendered_html)
+        self.assertIn("$10,000.00", rendered_html)
+
+        self.assertEqual(pdf_resp.status_code, 200)
+        doc = fitz.open(stream=pdf_resp.content, filetype="pdf")
+        pdf_text = "\n".join(page.get_text() for page in doc)
+        doc.close()
+        self.assertIn("Tax Rates & Wage Base Phase-Out Schedule", pdf_text)
+        self.assertIn("Employee Wage Base Phase-Out Status", pdf_text)
+        self.assertIn("6.20%", pdf_text)
+        self.assertIn("2.10%", pdf_text)
+        self.assertIn("3.40%", pdf_text)
+        self.assertIn("$184,500.00", pdf_text)
+        self.assertIn("$7,000.00", pdf_text)
+        self.assertIn("$18,000.00", pdf_text)
+        self.assertIn("$25,500.00", pdf_text)
+        self.assertIn("$159,500.00", pdf_text)

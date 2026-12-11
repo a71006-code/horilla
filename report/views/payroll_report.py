@@ -1353,7 +1353,7 @@ if apps.is_installed("payroll"):
             "id",
         )
 
-    def _deduction_type_map_for_payslips(payslip_list):
+    def _deduction_rule_map_for_summary(payslip_list):
         from payroll.models.models import Deduction
 
         deduction_ids = set()
@@ -1373,11 +1373,25 @@ if apps.is_installed("payroll"):
                         deduction_ids.add(did)
         if not deduction_ids:
             return {}
-        return dict(
-            Deduction.objects.filter(id__in=deduction_ids).values_list(
-                "id", "tax_reporting_type"
+        return {
+            row["id"]: row
+            for row in Deduction.objects.filter(id__in=deduction_ids).values(
+                "id",
+                "title",
+                "rate",
+                "employer_rate",
+                "has_max_limit",
+                "maximum_amount",
+                "based_on",
+                "tax_reporting_type",
             )
-        )
+        }
+
+    def _deduction_type_map_for_payslips(payslip_list):
+        return {
+            did: rule.get("tax_reporting_type")
+            for did, rule in _deduction_rule_map_for_summary(payslip_list).items()
+        }
 
     def _ytd_payslips_for_summary(request, period_payslips, ytd_year, ytd_cutoff):
         if not hasattr(period_payslips, "model"):
@@ -1696,6 +1710,378 @@ if apps.is_installed("payroll"):
             ],
         }
 
+    def _safe_float(val, default=0.0):
+        try:
+            if val in (None, ""):
+                return default
+            return float(val)
+        except (TypeError, ValueError):
+            return default
+
+    def _resolve_tax_rates_and_caps(payslip_list, deduction_rule_map, currency="$"):
+        from payroll.methods.tax_reporting import classify_tax_reporting_type
+        from payroll.methods.us_ca_contributions import US_CA_CONTRIBUTION_RULES_2026
+        from payroll.templatetags.payrollfilters import format_accounting
+
+        rules = US_CA_CONTRIBUTION_RULES_2026
+        observed = {}
+        all_ded_keys = (
+            "basic_pay_deductions",
+            "gross_pay_deductions",
+            "pretax_deductions",
+            "post_tax_deductions",
+            "tax_deductions",
+            "net_deductions",
+        )
+
+        for rule in (deduction_rule_map or {}).values():
+            code = classify_tax_reporting_type(
+                rule.get("title"), rule.get("tax_reporting_type")
+            )
+            if not code:
+                continue
+            bucket = observed.setdefault(code, {})
+            if rule.get("rate") not in (None, "") and "ee_rate" not in bucket:
+                rate_val = _safe_float(rule.get("rate"))
+                if rate_val > 0:
+                    bucket["ee_rate"] = rate_val
+            if rule.get("employer_rate") not in (None, "") and "er_rate" not in bucket:
+                er_val = _safe_float(rule.get("employer_rate"))
+                if er_val > 0:
+                    bucket["er_rate"] = er_val
+            if rule.get("has_max_limit") and rule.get("maximum_amount") is not None:
+                bucket.setdefault("cap_amount", _safe_float(rule.get("maximum_amount")))
+            if rule.get("based_on"):
+                bucket.setdefault("based_on", rule["based_on"])
+
+        for ps in payslip_list:
+            ph = getattr(ps, "pay_head_data", None) or {}
+            for list_key in all_ded_keys:
+                for d_item in ph.get(list_key) or []:
+                    did = d_item.get("deduction_id")
+                    rule = (deduction_rule_map or {}).get(did, {})
+                    code = classify_tax_reporting_type(
+                        d_item.get("title") or rule.get("title"),
+                        rule.get("tax_reporting_type"),
+                    )
+                    if not code:
+                        continue
+                    bucket = observed.setdefault(code, {})
+                    er_ps = _safe_float(d_item.get("employer_contribution_rate"), 0.0)
+                    if er_ps > 0 and code not in ("CA_PIT", "CA_SDI", "FIT"):
+                        bucket["er_rate"] = er_ps
+                    if d_item.get("based_on") and "based_on" not in bucket:
+                        bucket["based_on"] = d_item["based_on"]
+
+        addl_med_threshold = float(rules.additional_medicare_threshold)
+        addl_med_rate = float(rules.additional_medicare_rate * 100)
+
+        specs = [
+            {
+                "code": "FIT",
+                "label": "Federal Income Tax (FIT)",
+                "authority": "Federal (EFTPS)",
+                "ee_rate": None,
+                "ee_rate_display": "W-4 (10%–37%)",
+                "er_rate": 0.0,
+                "default_cap": None,
+                "default_based_on": "taxable_gross_pay",
+            },
+            {
+                "code": "FICA_SS",
+                "label": "Social Security (FICA SS)",
+                "authority": "Federal (EFTPS)",
+                "ee_rate": observed.get("FICA_SS", {}).get(
+                    "ee_rate", float(rules.social_security_rate * 100)
+                ),
+                "er_rate": observed.get("FICA_SS", {}).get(
+                    "er_rate", float(rules.social_security_rate * 100)
+                ),
+                "default_cap": float(rules.social_security_wage_cap),
+                "default_based_on": "gross_pay",
+            },
+            {
+                "code": "FICA_MED",
+                "label": "Medicare (FICA Med)",
+                "authority": "Federal (EFTPS)",
+                "ee_rate": observed.get("FICA_MED", {}).get(
+                    "ee_rate", float(rules.medicare_rate * 100)
+                ),
+                "er_rate": observed.get("FICA_MED", {}).get(
+                    "er_rate", float(rules.medicare_rate * 100)
+                ),
+                "default_cap": None,
+                "default_based_on": "gross_pay",
+            },
+            {
+                "code": "FUTA",
+                "label": "Federal Unemployment (FUTA)",
+                "authority": "Federal (EFTPS)",
+                "ee_rate": 0.0,
+                "er_rate": observed.get("FUTA", {}).get("er_rate", 0.6),
+                "default_cap": float(rules.futa_wage_cap),
+                "default_based_on": "gross_pay",
+            },
+            {
+                "code": "CA_PIT",
+                "label": "CA Personal Income Tax (PIT)",
+                "authority": "California (EDD)",
+                "ee_rate": None,
+                "ee_rate_display": "DE 4 (1.1%–14.63%)",
+                "er_rate": 0.0,
+                "default_cap": None,
+                "default_based_on": "taxable_gross_pay",
+            },
+            {
+                "code": "CA_SDI",
+                "label": "CA State Disability Ins. (SDI)",
+                "authority": "California (EDD)",
+                "ee_rate": observed.get("CA_SDI", {}).get(
+                    "ee_rate", float(rules.ca_sdi_rate * 100)
+                ),
+                "er_rate": 0.0,
+                "default_cap": (
+                    float(rules.ca_sdi_wage_cap)
+                    if rules.ca_sdi_wage_cap is not None
+                    else None
+                ),
+                "default_based_on": "gross_pay",
+            },
+            {
+                "code": "CA_UI",
+                "label": "CA Unemployment Ins. (CA UI)",
+                "authority": "California (EDD)",
+                "ee_rate": 0.0,
+                "er_rate": observed.get("CA_UI", {}).get("er_rate", 3.4),
+                "default_cap": float(rules.ca_ui_wage_cap),
+                "default_based_on": "gross_pay",
+            },
+            {
+                "code": "CA_ETT",
+                "label": "CA Employment Training (ETT)",
+                "authority": "California (EDD)",
+                "ee_rate": 0.0,
+                "er_rate": observed.get("CA_ETT", {}).get("er_rate", 0.1),
+                "default_cap": float(rules.ca_ett_wage_cap),
+                "default_based_on": "gross_pay",
+            },
+        ]
+
+        resolved = {}
+        for spec in specs:
+            code = spec["code"]
+            obs = observed.get(code, {})
+            cap_amount = obs.get("cap_amount", spec["default_cap"])
+            ee_rate = spec["ee_rate"]
+            er_rate = spec["er_rate"]
+            ee_disp = spec.get("ee_rate_display")
+            if ee_disp is None:
+                ee_disp = f"{ee_rate:.2f}%"
+                if code == "FICA_MED":
+                    ee_disp = f"{ee_rate:.2f}% (+{addl_med_rate:.2f}%)"
+            er_disp = f"{er_rate:.2f}%"
+
+            if cap_amount is not None:
+                cap_display = format_accounting(cap_amount, currency)
+            elif code == "FICA_MED":
+                cap_display = (
+                    f"Uncapped ({format_accounting(addl_med_threshold, currency)} Add'l)"
+                )
+            else:
+                cap_display = "Uncapped"
+
+            if code in ("FIT", "CA_PIT"):
+                combined_rate_display = ee_disp
+            elif ee_rate and er_rate:
+                combined_rate_display = f"{ee_rate:.2f}% EE / {er_rate:.2f}% ER"
+            elif ee_rate:
+                combined_rate_display = f"{ee_rate:.2f}% EE"
+            elif er_rate:
+                combined_rate_display = f"{er_rate:.2f}% ER"
+            else:
+                combined_rate_display = "0.00%"
+
+            resolved[code] = {
+                "code": code,
+                "label": spec["label"],
+                "authority": spec["authority"],
+                "ee_rate": ee_rate,
+                "er_rate": er_rate,
+                "ee_rate_display": ee_disp,
+                "er_rate_display": er_disp,
+                "combined_rate_display": combined_rate_display,
+                "cap_amount": cap_amount,
+                "cap_display": cap_display,
+                "based_on": obs.get("based_on", spec["default_based_on"]),
+                "addl_threshold": addl_med_threshold if code == "FICA_MED" else None,
+            }
+
+        return resolved
+
+    def _build_tax_phaseout_summary(
+        ytd_list, period_employee_rows, rate_specs, currency="$"
+    ):
+        from collections import OrderedDict
+        from payroll.methods.tax_reporting import taxable_gross_from_pay_head
+        from payroll.templatetags.payrollfilters import format_accounting
+
+        emp_wages = OrderedDict()
+        for row in period_employee_rows:
+            emp_wages[row["employee_id"]] = {
+                "employee_id": row["employee_id"],
+                "employee_name": row["employee_name"],
+                "badge_id": row.get("badge_id", ""),
+                "gross_pay": 0.0,
+                "basic_pay": 0.0,
+                "taxable_gross_pay": 0.0,
+            }
+
+        for ps in ytd_list:
+            emp = ps.employee_id
+            emp_id = emp.id
+            if emp_id not in emp_wages:
+                emp_wages[emp_id] = {
+                    "employee_id": emp_id,
+                    "employee_name": emp.get_full_name(),
+                    "badge_id": getattr(emp, "badge_id", "") or "",
+                    "gross_pay": 0.0,
+                    "basic_pay": 0.0,
+                    "taxable_gross_pay": 0.0,
+                }
+            ph = getattr(ps, "pay_head_data", None) or {}
+            gross = _safe_float(ps.gross_pay)
+            basic = _safe_float(ps.basic_pay)
+            taxable_gross = _safe_float(taxable_gross_from_pay_head(ph, gross), gross)
+            ew = emp_wages[emp_id]
+            ew["gross_pay"] = round(ew["gross_pay"] + gross, 2)
+            ew["basic_pay"] = round(ew["basic_pay"] + basic, 2)
+            ew["taxable_gross_pay"] = round(ew["taxable_gross_pay"] + taxable_gross, 2)
+
+        def _subject_for_emp(ew, based_on):
+            if based_on == "basic_pay":
+                return ew["basic_pay"]
+            if based_on == "taxable_gross_pay":
+                return ew["taxable_gross_pay"]
+            return ew["gross_pay"]
+
+        tax_rate_phaseout_rows = []
+        for code in (
+            "FIT",
+            "FICA_SS",
+            "FICA_MED",
+            "FUTA",
+            "CA_PIT",
+            "CA_SDI",
+            "CA_UI",
+            "CA_ETT",
+        ):
+            spec = rate_specs[code]
+            cap = spec["cap_amount"]
+            based_on = spec["based_on"]
+            subject_total = 0.0
+            taxable_total = 0.0
+            phased_out_total = 0.0
+            remaining_total = 0.0 if cap is not None else None
+            addl_excess_total = 0.0
+
+            for ew in emp_wages.values():
+                subj = _subject_for_emp(ew, based_on)
+                subject_total += subj
+                if cap is not None:
+                    taxable = min(subj, cap)
+                    excess = max(0.0, subj - cap)
+                    rem = max(0.0, cap - subj)
+                    taxable_total += taxable
+                    phased_out_total += excess
+                    remaining_total += rem
+                else:
+                    taxable_total += subj
+                    if code == "FICA_MED" and spec.get("addl_threshold"):
+                        addl_excess_total += max(0.0, subj - spec["addl_threshold"])
+
+            tax_rate_phaseout_rows.append(
+                {
+                    **spec,
+                    "ytd_subject_wages": round(subject_total, 2),
+                    "ytd_taxable_wages": round(taxable_total, 2),
+                    "phased_out_wages": round(phased_out_total, 2),
+                    "remaining_cap": (
+                        round(remaining_total, 2)
+                        if remaining_total is not None
+                        else None
+                    ),
+                    "addl_threshold_excess": round(addl_excess_total, 2),
+                }
+            )
+
+        u7_cap = rate_specs["FUTA"]["cap_amount"] or 7000.0
+        u7_based_on = rate_specs["FUTA"]["based_on"]
+        ss_cap = rate_specs["FICA_SS"]["cap_amount"] or 184500.0
+        ss_based_on = rate_specs["FICA_SS"]["based_on"]
+
+        employee_phaseout_rows = []
+        emp_phaseout_totals = {
+            "ytd_subject_wages": 0.0,
+            "u7_taxable": 0.0,
+            "u7_phased_out": 0.0,
+            "u7_remaining": 0.0,
+            "ss_taxable": 0.0,
+            "ss_phased_out": 0.0,
+            "ss_remaining": 0.0,
+        }
+        period_emp_ids = {r["employee_id"] for r in period_employee_rows}
+        target_emps = [
+            ew
+            for eid, ew in emp_wages.items()
+            if (eid in period_emp_ids or not period_emp_ids)
+        ]
+
+        for ew in target_emps:
+            u7_subj = _subject_for_emp(ew, u7_based_on)
+            ss_subj = _subject_for_emp(ew, ss_based_on)
+            u7_taxable = round(min(u7_subj, u7_cap), 2)
+            u7_phased_out = round(max(0.0, u7_subj - u7_cap), 2)
+            u7_remaining = round(max(0.0, u7_cap - u7_subj), 2)
+            ss_taxable = round(min(ss_subj, ss_cap), 2)
+            ss_phased_out = round(max(0.0, ss_subj - ss_cap), 2)
+            ss_remaining = round(max(0.0, ss_cap - ss_subj), 2)
+
+            erow = {
+                "employee_id": ew["employee_id"],
+                "employee_name": ew["employee_name"],
+                "badge_id": ew["badge_id"],
+                "ytd_subject_wages": ew["gross_pay"],
+                "u7_taxable": u7_taxable,
+                "u7_phased_out": u7_phased_out,
+                "u7_remaining": u7_remaining,
+                "u7_status": "Capped" if u7_subj >= u7_cap else "Active",
+                "ss_taxable": ss_taxable,
+                "ss_phased_out": ss_phased_out,
+                "ss_remaining": ss_remaining,
+                "ss_status": "Capped" if ss_subj >= ss_cap else "Active",
+            }
+            employee_phaseout_rows.append(erow)
+            emp_phaseout_totals["ytd_subject_wages"] = round(
+                emp_phaseout_totals["ytd_subject_wages"] + erow["ytd_subject_wages"], 2
+            )
+            for k in (
+                "u7_taxable",
+                "u7_phased_out",
+                "u7_remaining",
+                "ss_taxable",
+                "ss_phased_out",
+                "ss_remaining",
+            ):
+                emp_phaseout_totals[k] = round(emp_phaseout_totals[k] + erow[k], 2)
+
+        return {
+            "tax_rate_phaseout_rows": tax_rate_phaseout_rows,
+            "employee_phaseout_rows": employee_phaseout_rows,
+            "employee_phaseout_totals": emp_phaseout_totals,
+            "u7_cap_display": format_accounting(u7_cap, currency),
+            "ss_cap_display": format_accounting(ss_cap, currency),
+        }
+
     def _build_payroll_summary_context(request):
         import datetime
         from report.forms.year_end_tax import _company_employer_state_id
@@ -1745,9 +2131,14 @@ if apps.is_installed("payroll"):
         ytd_label = f"{ytd_year}-01-01 to {ytd_cutoff.isoformat()}"
 
         ytd_list = _ytd_payslips_for_summary(request, filtered_payslips, ytd_year, ytd_cutoff)
-        deduction_type_map = _deduction_type_map_for_payslips(
+        all_summary_payslips = (
             period_list if len(ytd_list) == len(period_list) else (period_list + ytd_list)
         )
+        deduction_rule_map = _deduction_rule_map_for_summary(all_summary_payslips)
+        deduction_type_map = {
+            did: rule.get("tax_reporting_type")
+            for did, rule in deduction_rule_map.items()
+        }
 
         period_summary = _aggregate_payroll_summary(period_list, deduction_type_map)
         ytd_summary = _aggregate_payroll_summary(ytd_list, deduction_type_map)
@@ -1759,48 +2150,70 @@ if apps.is_installed("payroll"):
                 row["ytd_gross_pay"] = ytd_row["gross_pay"]
                 row["ytd_net_pay"] = ytd_row["net_pay"]
 
+        rate_specs = _resolve_tax_rates_and_caps(
+            all_summary_payslips, deduction_rule_map, currency=currency
+        )
+        phaseout_data = _build_tax_phaseout_summary(
+            ytd_list,
+            period_summary["employee_rows"],
+            rate_specs,
+            currency=currency,
+        )
+
         p_totals = period_summary["totals"]
         y_totals = ytd_summary["totals"]
         p_agency = period_summary["agency"]
         y_agency = ytd_summary["agency"]
 
+        def _rate_meta(code, side="combined"):
+            spec = rate_specs.get(code)
+            if not spec:
+                return {"rate": "—", "cap": "—"}
+            if side == "ee":
+                rate_str = spec["ee_rate_display"]
+            elif side == "er":
+                rate_str = spec["er_rate_display"]
+            else:
+                rate_str = spec["combined_rate_display"]
+            return {"rate": rate_str, "cap": spec["cap_display"]}
+
         company_ledger_rows = [
-            {"label": "Basic / Regular Pay", "period": p_totals["basic_pay"], "ytd": y_totals["basic_pay"], "kind": "item"},
-            {"label": "Allowances / Additional Earnings", "period": p_totals["allowances"], "ytd": y_totals["allowances"], "kind": "item"},
-            {"label": "Gross Pay", "period": p_totals["gross_pay"], "ytd": y_totals["gross_pay"], "kind": "subtotal"},
-            {"label": "Pre-Tax Deductions", "period": p_totals["pretax_benefits"], "ytd": y_totals["pretax_benefits"], "kind": "item"},
-            {"label": "Federal Income Tax Withheld (FIT)", "period": p_totals["fit"], "ytd": y_totals["fit"], "kind": "item"},
-            {"label": "Social Security Tax (Employee)", "period": p_totals["ee_ss"], "ytd": y_totals["ee_ss"], "kind": "item"},
-            {"label": "Medicare Tax (Employee)", "period": p_totals["ee_med"], "ytd": y_totals["ee_med"], "kind": "item"},
-            {"label": "California PIT Withheld", "period": p_totals["ca_pit"], "ytd": y_totals["ca_pit"], "kind": "item"},
-            {"label": "California SDI Withheld", "period": p_totals["ca_sdi"], "ytd": y_totals["ca_sdi"], "kind": "item"},
-            {"label": "Post-Tax Deductions & Loss of Pay", "period": round(p_totals["post_tax_other"] + p_totals["loss_of_pay"] + p_totals["ee_other_tax"], 2), "ytd": round(y_totals["post_tax_other"] + y_totals["loss_of_pay"] + y_totals["ee_other_tax"], 2), "kind": "item"},
-            {"label": "Total Employee Taxes & Deductions", "period": p_totals["employee_deductions"], "ytd": y_totals["employee_deductions"], "kind": "subtotal"},
-            {"label": "Net Pay (Employee Take-Home)", "period": p_totals["net_pay"], "ytd": y_totals["net_pay"], "kind": "total"},
-            {"label": "Social Security Tax (Employer)", "period": p_totals["er_ss"], "ytd": y_totals["er_ss"], "kind": "item"},
-            {"label": "Medicare Tax (Employer)", "period": p_totals["er_med"], "ytd": y_totals["er_med"], "kind": "item"},
-            {"label": "Federal Unemployment (FUTA / Form 940)", "period": p_totals["futa"], "ytd": y_totals["futa"], "kind": "item"},
-            {"label": "California Unemployment (CA UI)", "period": p_totals["ca_ui"], "ytd": y_totals["ca_ui"], "kind": "item"},
-            {"label": "California Employment Training Tax (CA ETT)", "period": p_totals["ca_ett"], "ytd": y_totals["ca_ett"], "kind": "item"},
-            {"label": "Total Employer Payroll Taxes", "period": p_totals["employer_taxes"], "ytd": y_totals["employer_taxes"], "kind": "subtotal"},
-            {"label": "Total Payroll Cost (Gross + Employer Taxes)", "period": p_totals["total_payroll_cost"], "ytd": y_totals["total_payroll_cost"], "kind": "grand_total"},
+            {"label": "Basic / Regular Pay", "period": p_totals["basic_pay"], "ytd": y_totals["basic_pay"], "kind": "item", "rate": "—", "cap": "—"},
+            {"label": "Allowances / Additional Earnings", "period": p_totals["allowances"], "ytd": y_totals["allowances"], "kind": "item", "rate": "—", "cap": "—"},
+            {"label": "Gross Pay", "period": p_totals["gross_pay"], "ytd": y_totals["gross_pay"], "kind": "subtotal", "rate": "—", "cap": "—"},
+            {"label": "Pre-Tax Deductions", "period": p_totals["pretax_benefits"], "ytd": y_totals["pretax_benefits"], "kind": "item", "rate": "—", "cap": "—"},
+            {"label": "Federal Income Tax Withheld (FIT)", "period": p_totals["fit"], "ytd": y_totals["fit"], "kind": "item", **_rate_meta("FIT", "ee")},
+            {"label": "Social Security Tax (Employee)", "period": p_totals["ee_ss"], "ytd": y_totals["ee_ss"], "kind": "item", **_rate_meta("FICA_SS", "ee")},
+            {"label": "Medicare Tax (Employee)", "period": p_totals["ee_med"], "ytd": y_totals["ee_med"], "kind": "item", **_rate_meta("FICA_MED", "ee")},
+            {"label": "California PIT Withheld", "period": p_totals["ca_pit"], "ytd": y_totals["ca_pit"], "kind": "item", **_rate_meta("CA_PIT", "ee")},
+            {"label": "California SDI Withheld", "period": p_totals["ca_sdi"], "ytd": y_totals["ca_sdi"], "kind": "item", **_rate_meta("CA_SDI", "ee")},
+            {"label": "Post-Tax Deductions & Loss of Pay", "period": round(p_totals["post_tax_other"] + p_totals["loss_of_pay"] + p_totals["ee_other_tax"], 2), "ytd": round(y_totals["post_tax_other"] + y_totals["loss_of_pay"] + y_totals["ee_other_tax"], 2), "kind": "item", "rate": "—", "cap": "—"},
+            {"label": "Total Employee Taxes & Deductions", "period": p_totals["employee_deductions"], "ytd": y_totals["employee_deductions"], "kind": "subtotal", "rate": "—", "cap": "—"},
+            {"label": "Net Pay (Employee Take-Home)", "period": p_totals["net_pay"], "ytd": y_totals["net_pay"], "kind": "total", "rate": "—", "cap": "—"},
+            {"label": "Social Security Tax (Employer)", "period": p_totals["er_ss"], "ytd": y_totals["er_ss"], "kind": "item", **_rate_meta("FICA_SS", "er")},
+            {"label": "Medicare Tax (Employer)", "period": p_totals["er_med"], "ytd": y_totals["er_med"], "kind": "item", **_rate_meta("FICA_MED", "er")},
+            {"label": "Federal Unemployment (FUTA / Form 940)", "period": p_totals["futa"], "ytd": y_totals["futa"], "kind": "item", **_rate_meta("FUTA", "er")},
+            {"label": "California Unemployment (CA UI)", "period": p_totals["ca_ui"], "ytd": y_totals["ca_ui"], "kind": "item", **_rate_meta("CA_UI", "er")},
+            {"label": "California Employment Training Tax (CA ETT)", "period": p_totals["ca_ett"], "ytd": y_totals["ca_ett"], "kind": "item", **_rate_meta("CA_ETT", "er")},
+            {"label": "Total Employer Payroll Taxes", "period": p_totals["employer_taxes"], "ytd": y_totals["employer_taxes"], "kind": "subtotal", "rate": "—", "cap": "—"},
+            {"label": "Total Payroll Cost (Gross + Employer Taxes)", "period": p_totals["total_payroll_cost"], "ytd": y_totals["total_payroll_cost"], "kind": "grand_total", "rate": "—", "cap": "—"},
         ]
 
         eftps_rows = [
-            {"label": "Federal Income Tax Withheld (FIT)", "period": p_agency["eftps_941_fit"], "ytd": y_agency["eftps_941_fit"], "kind": "item"},
-            {"label": "Social Security (Employee + Employer)", "period": p_agency["eftps_941_ss"], "ytd": y_agency["eftps_941_ss"], "kind": "item"},
-            {"label": "Medicare (Employee + Employer)", "period": p_agency["eftps_941_med"], "ytd": y_agency["eftps_941_med"], "kind": "item"},
-            {"label": "Form 941 Tax Liability Subtotal", "period": p_agency["eftps_941_total"], "ytd": y_agency["eftps_941_total"], "kind": "subtotal"},
-            {"label": "Federal Unemployment (Form 940 / FUTA)", "period": p_agency["eftps_940_futa"], "ytd": y_agency["eftps_940_futa"], "kind": "item"},
-            {"label": "Total Federal / EFTPS Tax Liability", "period": p_agency["eftps_total"], "ytd": y_agency["eftps_total"], "kind": "total"},
+            {"label": "Federal Income Tax Withheld (FIT)", "period": p_agency["eftps_941_fit"], "ytd": y_agency["eftps_941_fit"], "kind": "item", **_rate_meta("FIT", "ee")},
+            {"label": "Social Security (Employee + Employer)", "period": p_agency["eftps_941_ss"], "ytd": y_agency["eftps_941_ss"], "kind": "item", **_rate_meta("FICA_SS", "combined")},
+            {"label": "Medicare (Employee + Employer)", "period": p_agency["eftps_941_med"], "ytd": y_agency["eftps_941_med"], "kind": "item", **_rate_meta("FICA_MED", "combined")},
+            {"label": "Form 941 Tax Liability Subtotal", "period": p_agency["eftps_941_total"], "ytd": y_agency["eftps_941_total"], "kind": "subtotal", "rate": "—", "cap": "—"},
+            {"label": "Federal Unemployment (Form 940 / FUTA)", "period": p_agency["eftps_940_futa"], "ytd": y_agency["eftps_940_futa"], "kind": "item", **_rate_meta("FUTA", "er")},
+            {"label": "Total Federal / EFTPS Tax Liability", "period": p_agency["eftps_total"], "ytd": y_agency["eftps_total"], "kind": "total", "rate": "—", "cap": "—"},
         ]
 
         ca_edd_rows = [
-            {"label": "CA Personal Income Tax Withheld (PIT)", "period": p_agency["ca_pit"], "ytd": y_agency["ca_pit"], "kind": "item"},
-            {"label": "CA State Disability Insurance (SDI)", "period": p_agency["ca_sdi"], "ytd": y_agency["ca_sdi"], "kind": "item"},
-            {"label": "CA Unemployment Insurance (UI - Employer)", "period": p_agency["ca_ui"], "ytd": y_agency["ca_ui"], "kind": "item"},
-            {"label": "CA Employment Training Tax (ETT - Employer)", "period": p_agency["ca_ett"], "ytd": y_agency["ca_ett"], "kind": "item"},
-            {"label": "Total California / EDD Tax Liability", "period": p_agency["ca_edd_total"], "ytd": y_agency["ca_edd_total"], "kind": "total"},
+            {"label": "CA Personal Income Tax Withheld (PIT)", "period": p_agency["ca_pit"], "ytd": y_agency["ca_pit"], "kind": "item", **_rate_meta("CA_PIT", "ee")},
+            {"label": "CA State Disability Insurance (SDI)", "period": p_agency["ca_sdi"], "ytd": y_agency["ca_sdi"], "kind": "item", **_rate_meta("CA_SDI", "ee")},
+            {"label": "CA Unemployment Insurance (UI - Employer)", "period": p_agency["ca_ui"], "ytd": y_agency["ca_ui"], "kind": "item", **_rate_meta("CA_UI", "er")},
+            {"label": "CA Employment Training Tax (ETT - Employer)", "period": p_agency["ca_ett"], "ytd": y_agency["ca_ett"], "kind": "item", **_rate_meta("CA_ETT", "er")},
+            {"label": "Total California / EDD Tax Liability", "period": p_agency["ca_edd_total"], "ytd": y_agency["ca_edd_total"], "kind": "total", "rate": "—", "cap": "—"},
         ]
 
         return {
@@ -1819,6 +2232,11 @@ if apps.is_installed("payroll"):
             "company_ledger_rows": company_ledger_rows,
             "eftps_rows": eftps_rows,
             "ca_edd_rows": ca_edd_rows,
+            "tax_rate_phaseout_rows": phaseout_data["tax_rate_phaseout_rows"],
+            "employee_phaseout_rows": phaseout_data["employee_phaseout_rows"],
+            "employee_phaseout_totals": phaseout_data["employee_phaseout_totals"],
+            "u7_cap_display": phaseout_data["u7_cap_display"],
+            "ss_cap_display": phaseout_data["ss_cap_display"],
             "employee_rows": period_summary["employee_rows"],
             "employee_deduction_breakdown": period_summary["employee_deduction_breakdown"],
             "employer_tax_breakdown": period_summary["employer_tax_breakdown"],

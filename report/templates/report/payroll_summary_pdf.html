@@ -81,6 +81,20 @@
       font-weight: bold;
       margin-bottom: 8px;
       width: 100%;
+      border-collapse: collapse;
+    }
+    .combined-bar td {
+      border: none;
+      padding: 4px 6px;
+    }
+    th.status-cell,
+    td.status-cell,
+    table.ame-emp th.status-cell,
+    table.ame-emp td.status-cell,
+    table.ame-emp tfoot th.status-cell {
+      text-align: center;
+      padding-left: 6px;
+      padding-right: 6px;
     }
   </style>
 </head>
@@ -113,18 +127,22 @@
   <table class="two-col">
     <tr>
       <td style="padding-right: 6px;">
-        <table class="ame">
+        <table class="ame ame-emp">
           <thead>
             <tr>
-              <th>{% trans "Federal Taxes (EFTPS)" %}</th>
-              <th class="num">{% trans "Period" %}</th>
-              <th class="num">{% trans "YTD" %}</th>
+              <th style="width: 34%;">{% trans "Federal Taxes (EFTPS)" %}</th>
+              <th style="width: 19%;">{% trans "Rate" %}</th>
+              <th class="num" style="width: 19%;">{% trans "Cap" %}</th>
+              <th class="num" style="width: 14%;">{% trans "Period" %}</th>
+              <th class="num" style="width: 14%;">{% trans "YTD" %}</th>
             </tr>
           </thead>
           <tbody>
             {% for row in eftps_rows %}
             <tr class="{% if row.kind == 'subtotal' %}row-subtotal{% elif row.kind == 'total' %}row-total{% endif %}">
               <td>{{ row.label }}</td>
+              <td>{{ row.rate }}</td>
+              <td class="num">{{ row.cap }}</td>
               <td class="num">{{ row.period|acct_currency:currency }}</td>
               <td class="num">{{ row.ytd|acct_currency:currency }}</td>
             </tr>
@@ -133,18 +151,22 @@
         </table>
       </td>
       <td style="padding-left: 6px;">
-        <table class="ame">
+        <table class="ame ame-emp">
           <thead>
             <tr>
-              <th>{% trans "California Taxes (EDD)" %}</th>
-              <th class="num">{% trans "Period" %}</th>
-              <th class="num">{% trans "YTD" %}</th>
+              <th style="width: 34%;">{% trans "California Taxes (EDD)" %}</th>
+              <th style="width: 19%;">{% trans "Rate" %}</th>
+              <th class="num" style="width: 19%;">{% trans "Cap" %}</th>
+              <th class="num" style="width: 14%;">{% trans "Period" %}</th>
+              <th class="num" style="width: 14%;">{% trans "YTD" %}</th>
             </tr>
           </thead>
           <tbody>
             {% for row in ca_edd_rows %}
             <tr class="{% if row.kind == 'subtotal' %}row-subtotal{% elif row.kind == 'total' %}row-total{% endif %}">
               <td>{{ row.label }}</td>
+              <td>{{ row.rate }}</td>
+              <td class="num">{{ row.cap }}</td>
               <td class="num">{{ row.period|acct_currency:currency }}</td>
               <td class="num">{{ row.ytd|acct_currency:currency }}</td>
             </tr>
@@ -165,25 +187,118 @@
     </tr>
   </table>
 
-  <div class="section-title">{% trans "Company Payroll Summary Ledger" %}</div>
+  <div class="section-title">{% trans "Tax Rates & Wage Base Phase-Out Schedule (YTD)" %}</div>
+  <table class="ame ame-emp">
+    <thead>
+      <tr>
+        <th style="width: 17%;">{% trans "Tax Category" %}</th>
+        <th style="width: 12%;">{% trans "Authority" %}</th>
+        <th class="num" style="width: 11%;">{% trans "EE Rate" %}</th>
+        <th class="num" style="width: 7%;">{% trans "ER Rate" %}</th>
+        <th class="num" style="width: 13%;">{% trans "Phase-Out / Cap" %}</th>
+        <th class="num" style="width: 10%;">{% trans "YTD Subject" %}</th>
+        <th class="num" style="width: 10%;">{% trans "YTD Taxable" %}</th>
+        <th class="num" style="width: 10%;">{% trans "Phased-Out" %}</th>
+        <th class="num" style="width: 10%;">{% trans "Remaining Cap" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in tax_rate_phaseout_rows %}
+      <tr>
+        <td>{{ row.label }}</td>
+        <td>{{ row.authority }}</td>
+        <td class="num">{{ row.ee_rate_display }}</td>
+        <td class="num">{{ row.er_rate_display }}</td>
+        <td class="num">{{ row.cap_display }}</td>
+        <td class="num">{{ row.ytd_subject_wages|acct_currency:currency }}</td>
+        <td class="num">{{ row.ytd_taxable_wages|acct_currency:currency }}</td>
+        <td class="num">
+          {{ row.phased_out_wages|acct_currency:currency }}
+          {% if row.addl_threshold_excess > 0 %}
+          <div style="font-size: 5.5pt; color: #475569;">Add'l (&gt;$200k): {{ row.addl_threshold_excess|acct_currency:currency }}</div>
+          {% endif %}
+        </td>
+        <td class="num">{% if row.remaining_cap != None %}{{ row.remaining_cap|acct_currency:currency }}{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="section-title" style="page-break-before: always;">{% trans "Company Payroll Summary Ledger" %}</div>
   <table class="ame">
     <thead>
       <tr>
         <th>{% trans "Pay / Deduction / Tax Category" %}</th>
-        <th class="num" style="width: 110px;">{% trans "Current Period" %}</th>
-        <th class="num" style="width: 110px;">{% trans "Year-to-Date" %}</th>
+        <th style="width: 125px;">{% trans "Tax Rate" %}</th>
+        <th class="num" style="width: 145px;">{% trans "Phase-Out / Cap" %}</th>
+        <th class="num" style="width: 95px;">{% trans "Current Period" %}</th>
+        <th class="num" style="width: 95px;">{% trans "Year-to-Date" %}</th>
       </tr>
     </thead>
     <tbody>
       {% for row in company_ledger_rows %}
       <tr class="{% if row.kind == 'subtotal' %}row-subtotal{% elif row.kind == 'total' %}row-total{% elif row.kind == 'grand_total' %}row-grand{% endif %}">
         <td>{{ row.label }}</td>
+        <td>{{ row.rate }}</td>
+        <td class="num">{{ row.cap }}</td>
         <td class="num">{{ row.period|acct_currency:currency }}</td>
         <td class="num">{{ row.ytd|acct_currency:currency }}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
+
+  {% if employee_phaseout_rows %}
+  <div class="section-title" style="page-break-before: always;">{% trans "Employee Wage Base Phase-Out Status (YTD)" %}</div>
+  <table class="ame ame-emp">
+    <thead>
+      <tr>
+        <th style="width: 12%;">{% trans "Employee" %}</th>
+        <th style="width: 6%;">{% trans "ID" %}</th>
+        <th class="num" style="width: 9%;">{% trans "YTD Subject" %}</th>
+        <th class="num" style="width: 10%;">{% trans "UI/FUTA Taxable" %} ({{ u7_cap_display }})</th>
+        <th class="num" style="width: 10%;">{% trans "UI/FUTA Phased-Out" %}</th>
+        <th class="num" style="width: 10%;">{% trans "UI/FUTA Remaining" %}</th>
+        <th class="status-cell" style="width: 7%;">{% trans "UI Status" %}</th>
+        <th class="num" style="width: 10%;">{% trans "SS Taxable" %} ({{ ss_cap_display }})</th>
+        <th class="num" style="width: 9%;">{% trans "SS Phased-Out" %}</th>
+        <th class="num" style="width: 10%;">{% trans "SS Remaining" %}</th>
+        <th class="status-cell" style="width: 7%;">{% trans "SS Status" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in employee_phaseout_rows %}
+      <tr>
+        <td>{{ row.employee_name }}</td>
+        <td>{{ row.badge_id|default:"-" }}</td>
+        <td class="num" style="font-weight: bold;">{{ row.ytd_subject_wages|acct_currency:currency }}</td>
+        <td class="num">{{ row.u7_taxable|acct_currency:currency }}</td>
+        <td class="num">{{ row.u7_phased_out|acct_currency:currency }}</td>
+        <td class="num">{{ row.u7_remaining|acct_currency:currency }}</td>
+        <td class="status-cell">{{ row.u7_status }}</td>
+        <td class="num">{{ row.ss_taxable|acct_currency:currency }}</td>
+        <td class="num">{{ row.ss_phased_out|acct_currency:currency }}</td>
+        <td class="num">{{ row.ss_remaining|acct_currency:currency }}</td>
+        <td class="status-cell">{{ row.ss_status }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <th colspan="2">{% trans "Totals" %}</th>
+        <th class="num">{{ employee_phaseout_totals.ytd_subject_wages|acct_currency:currency }}</th>
+        <th class="num">{{ employee_phaseout_totals.u7_taxable|acct_currency:currency }}</th>
+        <th class="num">{{ employee_phaseout_totals.u7_phased_out|acct_currency:currency }}</th>
+        <th class="num">{{ employee_phaseout_totals.u7_remaining|acct_currency:currency }}</th>
+        <th class="status-cell">—</th>
+        <th class="num">{{ employee_phaseout_totals.ss_taxable|acct_currency:currency }}</th>
+        <th class="num">{{ employee_phaseout_totals.ss_phased_out|acct_currency:currency }}</th>
+        <th class="num">{{ employee_phaseout_totals.ss_remaining|acct_currency:currency }}</th>
+        <th class="status-cell">—</th>
+      </tr>
+    </tfoot>
+  </table>
+  {% endif %}
 
   <div class="section-title">{% trans "Payroll Summary by Employee" %}</div>
   <table class="ame ame-emp">
