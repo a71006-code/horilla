@@ -266,15 +266,25 @@ def breadcrumbs(request):
                 request.session["breadcrumbs"].append(first_path)
         for i, item in enumerate(parts):
             path = path + item + "/"
+            crumb_url = path
             parsed_url = urlparse(path)
             check_path = parsed_url.path
             try:
                 resolver_match = resolve(check_path)
                 found = True
             except Resolver404:
-                found = False
+                trimmed_path = check_path.rstrip("/")
+                if trimmed_path:
+                    try:
+                        resolver_match = resolve(trimmed_path)
+                        crumb_url = path.rstrip("/")
+                        found = True
+                    except Resolver404:
+                        found = False
+                else:
+                    found = False
 
-            new_dict = {"url": path, "name": item, "found": found}
+            new_dict = {"url": crumb_url, "name": item, "found": found}
 
             if item.isdigit() or is_valid_uuid(item):
                 # Handle the case when item is a digit (e.g., an ID)

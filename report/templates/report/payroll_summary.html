@@ -146,9 +146,6 @@
       {% trans "AME-Style Read-Only Payroll Summary (Period & Year-to-Date)" %}
     </div>
     <div class="d-flex gap-2">
-      <a href="{% url 'payroll-report' %}" class="oh-btn oh-btn--light">
-        {% trans "Back to Payroll Reports" %}
-      </a>
       <a href="{% url 'payroll-summary-pdf' %}{% if query_string %}?{{ query_string }}{% endif %}" class="oh-btn oh-btn--secondary">
         <ion-icon name="download-outline" class="mr-1"></ion-icon>
         {% trans "Download PDF" %}

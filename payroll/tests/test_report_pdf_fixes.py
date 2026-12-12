@@ -823,6 +823,8 @@ class ReportPdfFixesTestCase(SimpleTestCase):
         self.assertEqual(emp_by_id[5]["ss_status"], "Capped")
 
         self.assertIn("Tax Rates & Wage Base Phase-Out Schedule", rendered_html)
+        self.assertNotIn("Back to Payroll Reports", rendered_html)
+        self.assertIn("Download PDF", rendered_html)
         self.assertIn("$184,500.00", rendered_html)
         self.assertIn("$18,000.00", rendered_html)
         self.assertIn("$25,500.00", rendered_html)
@@ -842,3 +844,29 @@ class ReportPdfFixesTestCase(SimpleTestCase):
         self.assertIn("$18,000.00", pdf_text)
         self.assertIn("$25,500.00", pdf_text)
         self.assertIn("$159,500.00", pdf_text)
+
+    def test_breadcrumbs_resolve_slashless_payroll_report_url(self):
+        from horilla_crumbs.context_processors import breadcrumbs
+
+        rf = RequestFactory()
+        session = {}
+        req1 = rf.get("/report/payroll-report")
+        req1.session = session
+
+        with patch(
+            "horilla_crumbs.context_processors.white_labelling_company",
+            return_value={"white_label_company_name": "Horilla"},
+        ), patch("horilla_crumbs.context_processors.Employee") as mock_emp, patch(
+            "horilla_crumbs.context_processors.apps.is_installed", return_value=False
+        ):
+            mock_emp.objects.all.return_value = []
+            breadcrumbs(req1)
+
+            req2 = rf.get("/report/payroll-summary/")
+            req2.session = session
+            ctx = breadcrumbs(req2)
+
+        by_name = {item["name"]: item for item in ctx["breadcrumbs"]}
+        self.assertTrue(by_name["payroll-report"]["found"])
+        self.assertTrue(by_name["payroll-report"]["url"].endswith("/report/payroll-report"))
+        self.assertTrue(by_name["payroll-summary"]["found"])
