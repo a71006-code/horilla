@@ -1,37 +1,36 @@
 {% extends "index.html" %}
+{% load static i18n %}
+{% block styles %}
+<link rel="stylesheet" href="{% static 'payroll/payroll.css' %}" />
+<link rel="stylesheet" href="{% static 'report/payroll_report.css' %}" />
+{% endblock styles %}
 {% block content %}
-{% if request.user.is_superuser %}
-    <a class="oh-btn oh-btn--secondary m-3" href="{% url 'ca-quarterly-worksheet' %}">California quarterly worksheet</a>
-    <a class="oh-btn oh-btn--secondary m-3" href="{% url 'ca-annual-worksheet' %}">California year-end worksheet</a>
-    <a class="oh-btn oh-btn--secondary m-3" href="{% url 'ca-filing-profile' %}">California employer filing profile</a>
-{% endif %}
-{% load static %}
-{% load i18n %}
+<div class="oh-wrapper pr-report-page">
+    {% if request.user.is_superuser %}
+    <nav class="pr-ca-strip" aria-label="{% trans 'California Worksheets' %}">
+        <span class="pr-ca-strip__label">{% trans "California Worksheets" %}</span>
+        <div class="pr-ca-strip__links">
+            <a class="pr-ca-strip__link" href="{% url 'ca-quarterly-worksheet' %}">{% trans "California quarterly worksheet" %}</a>
+            <a class="pr-ca-strip__link" href="{% url 'ca-annual-worksheet' %}">{% trans "California year-end worksheet" %}</a>
+            <a class="pr-ca-strip__link" href="{% url 'ca-filing-profile' %}">{% trans "California employer filing profile" %}</a>
+        </div>
+    </nav>
+    {% endif %}
 
-<div class="oh-wrapper mt-3">
+    <div class="pr-report-header">
+        <h1 class="oh-main__titlebar-title fw-bold pr-report-header__title">{% trans "Payroll Reports" %}</h1>
 
-    <div class="d-flex mt-3 mb-3" style='justify-content: space-between;
-        align-items: center;'>
-        <h1 class="oh-main__titlebar-title fw-bold">
-            {% trans "Payroll Reports" %}
-        </h1>
-
-
-        <div style="display:inline-flex;">
+        <div class="pr-report-actions" role="toolbar" aria-label="{% trans 'Report actions' %}">
             <!-- Filter section -->
-            <form id="filterForm" onsubmit="event.preventDefault(); loadFilteredPivotData();" class="me-3"
-                style="margin-top: 10px;">
-
+            <form id="filterForm" onsubmit="event.preventDefault(); loadFilteredPivotData();" class="pr-filter-form">
                 <div class="oh-main__titlebar oh-main__titlebar--right">
-
                     <div class="oh-main__titlebar-button-container">
                         <div class="oh-dropdown" x-data="{open: false}">
-                            <button class="oh-btn ml-2" @click="open = !open" onclick="event.preventDefault()">
-                                <ion-icon name="filter" class="mr-1"></ion-icon>{% trans "Filter" %}
-                                <div id="filterCount"></div>
+                            <button type="button" id="filter-dropdown-btn" class="oh-btn" @click="open = !open" :aria-expanded="open.toString()">
+                                <ion-icon name="filter" class="mr-1" aria-hidden="true"></ion-icon>{% trans "Filter" %}
+                                <span id="filterCount" class="pr-filter-count" hidden></span>
                             </button>
-                            <div class="oh-dropdown__menu oh-dropdown__menu--right oh-dropdown__filter p-4"
-                                x-show="open" @click.outside="open = false" style="display: none">
+                            <div class="oh-dropdown__menu oh-dropdown__menu--right oh-dropdown__filter p-4 pr-report-dropdown" x-show="open" @click.outside="open = false" style="display: none">
                                 <div class="oh-dropdown__filter-body">
                                     <div class="oh-accordion">
                                         <div class="oh-accordion-header">{% trans "Payslip" %}</div>
@@ -60,9 +59,6 @@
                                                     </div>
                                                 </div>
                                             </div>
-
-
-
                                             <div class="row">
                                                 <div class="col-sm-6">
                                                     <div class="oh-input-group">
@@ -91,12 +87,88 @@
                                                     </div>
                                                 </div>
                                             </div>
-                                            <hr>
                                             <div class="row">
-                                                <div class="col-sm-12">
-                                                    <h6 class="fw-bold mb-2">{% trans "Form 941 (Page 2: Parts 2–5)" %}</h6>
+                                                <div class="col-sm-6">
+                                                    <div class="oh-input-group">
+                                                        <label class="oh-label" for="{{f.form.gross_pay__lte.id_for_label}}">{% trans "Gross Pay Less Than or Equal" %}</label>
+                                                        {{ f.form.gross_pay__lte }}
+                                                    </div>
+                                                </div>
+                                                <div class="col-sm-6">
+                                                    <div class="oh-input-group">
+                                                        <label class="oh-label" for="{{f.form.gross_pay__gte.id_for_label}}">{% trans "Gross Pay Greater or Equal" %}</label>
+                                                        {{ f.form.gross_pay__gte }}
+                                                    </div>
                                                 </div>
                                             </div>
+                                            <div class="row">
+                                                <div class="col-sm-6">
+                                                    <div class="oh-input-group">
+                                                        <label class="oh-label" for="{{f.form.deduction__lte.id_for_label}}">{% trans "Deduction Less Than or Equal" %}</label>
+                                                        {{ f.form.deduction__lte }}
+                                                    </div>
+                                                </div>
+                                                <div class="col-sm-6">
+                                                    <div class="oh-input-group">
+                                                        <label class="oh-label" for="{{f.form.deduction__gte.id_for_label}}">{% trans "Deduction Greater or Equal" %}</label>
+                                                        {{ f.form.deduction__gte }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-sm-6">
+                                                    <div class="oh-input-group">
+                                                        <label class="oh-label" for="{{f.form.net_pay__lte.id_for_label}}">{% trans "Net Pay Less Than or Equal" %}</label>
+                                                        {{ f.form.net_pay__lte }}
+                                                    </div>
+                                                </div>
+                                                <div class="col-sm-6">
+                                                    <div class="oh-input-group">
+                                                        <label class="oh-label" for="{{f.form.net_pay__gte.id_for_label}}">{% trans "Net Pay Greater or Equal" %}</label>
+                                                        {{ f.form.net_pay__gte }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="oh-accordion">
+                                        <div class="oh-accordion-header">{% trans "Allowance & Deduction" %}</div>
+                                        <div class="oh-accordion-body">
+                                            <div class="row">
+                                                <div class="col-sm-6">
+                                                    <div class="oh-input-group">
+                                                        <label class="oh-label" for="{{f.form.allowance_amount_gte.id_for_label}}">{% trans "Allowance Greater than" %}</label>
+                                                        {{ f.form.allowance_amount_gte }}
+                                                    </div>
+                                                </div>
+                                                <div class="col-sm-6">
+                                                    <div class="oh-input-group">
+                                                        <label class="oh-label" for="{{f.form.allowance_amount_lte.id_for_label}}">{% trans "Allowance Less than" %}</label>
+                                                        {{ f.form.allowance_amount_lte }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-sm-6">
+                                                    <div class="oh-input-group">
+                                                        <label class="oh-label" for="{{f.form.deduction_amount_gte.id_for_label}}">{% trans "Deduction Greater than" %}</label>
+                                                        {{ f.form.deduction_amount_gte }}
+                                                    </div>
+                                                </div>
+                                                <div class="col-sm-6">
+                                                    <div class="oh-input-group">
+                                                        <label class="oh-label" for="{{f.form.deduction_amount_lte.id_for_label}}">{% trans "Deduction Less than" %}</label>
+                                                        {{ f.form.deduction_amount_lte }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="oh-accordion">
+                                        <div class="oh-accordion-header">{% trans "Form 941 (Page 2: Parts 2–5)" %}</div>
+                                        <div class="oh-accordion-body">
                                             <div class="row">
                                                 <div class="col-sm-6">
                                                     <div class="oh-input-group">
@@ -212,134 +284,15 @@
                                             </div>
                                             <div class="row mt-2">
                                                 <div class="col-sm-12">
-                                                    <button type="button" class="oh-btn oh-btn--secondary oh-btn--small" id="save-tax-settings-btn">
-                                                        {% trans "Save as Default" %}
-                                                    </button>
+                                                    <button type="button" class="oh-btn oh-btn--secondary oh-btn--small" id="save-tax-settings-btn">{% trans "Save as Default" %}</button>
                                                 </div>
                                             </div>
-                                            <div class="row">
-                                                <div class="col-sm-6">
-                                                    <div class="oh-input-group">
-                                                        <label class="oh-label"
-                                                            for="{{f.form.gross_pay__lte.id_for_label}}">{% trans "Gross Pay Less Than or Equal" %}</label>
-                                                        {{ f.form.gross_pay__lte }}
-                                                    </div>
-                                                </div>
-                                                <div class="col-sm-6">
-                                                    <div class="oh-input-group">
-                                                        <label class="oh-label"
-                                                            for="{{f.form.gross_pay__gte.id_for_label}}">{% trans "Gross Pay Greater or Equal" %}</label>
-                                                        {{ f.form.gross_pay__gte }}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="row">
-                                                <div class="col-sm-6">
-                                                    <div class="oh-input-group">
-                                                        <label class="oh-label"
-                                                            for="{{f.form.deduction__lte.id_for_label}}">{% trans "Deduction Less Than or Equal" %}</label>
-                                                        {{ f.form.deduction__lte }}
-                                                    </div>
-                                                </div>
-                                                <div class="col-sm-6">
-                                                    <div class="oh-input-group">
-                                                        <label class="oh-label"
-                                                            for="{{f.form.deduction__gte.id_for_label}}">{% trans "Deduction Greater or Equal" %}</label>
-                                                        {{ f.form.deduction__gte }}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="row">
-                                                <div class="col-sm-6">
-                                                    <div class="oh-input-group">
-                                                        <label class="oh-label"
-                                                            for="{{f.form.net_pay__lte.id_for_label}}">{% trans "Net Pay Less Than or Equal" %}</label>
-                                                        {{ f.form.net_pay__lte }}
-                                                    </div>
-                                                </div>
-                                                <div class="col-sm-6">
-                                                    <div class="oh-input-group">
-                                                        <label class="oh-label"
-                                                            for="{{f.form.net_pay__gte.id_for_label}}">{% trans "Net Pay Greater or Equal" %}</label>
-                                                        {{ f.form.net_pay__gte }}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="oh-accordion">
-                                        <div class="oh-accordion-header">{% trans "Allowance & Deduction" %}</div>
-                                        <div class="oh-accordion-body">
-                                            <div class="row">
-                                                <div class="col-sm-6">
-                                                    <div class="oh-input-group">
-                                                        <label class="oh-label"
-                                                            for="{{f.form.allowance_amount_gte.id_for_label}}">{% trans "Allowance Greater than" %}</label>
-                                                        {{ f.form.allowance_amount_gte }}
-                                                    </div>
-                                                </div>
-                                                <div class="col-sm-6">
-                                                    <div class="oh-input-group">
-                                                        <label class="oh-label"
-                                                            for="{{f.form.allowance_amount_lte.id_for_label}}">{% trans "Allowance Less than" %}</label>
-                                                        {{ f.form.allowance_amount_lte }}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="row">
-                                                <div class="col-sm-6">
-                                                    <div class="oh-input-group">
-                                                        <label class="oh-label"
-                                                            for="{{f.form.deduction_amount_gte.id_for_label}}">{% trans "Deduction Greater than" %}</label>
-                                                        {{ f.form.deduction_amount_gte }}
-                                                    </div>
-                                                </div>
-                                                <div class="col-sm-6">
-                                                    <div class="oh-input-group">
-                                                        <label class="oh-label"
-                                                            for="{{f.form.deduction_amount_lte.id_for_label}}">{% trans "Deduction Less than" %}</label>
-                                                        {{ f.form.deduction_amount_lte }}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="row">
-                                                <div class="col-sm-6">
-                                                    <div class="oh-input-group">
-                                                        <label class="oh-label" for="{{f.form.start_date_from.id_for_label}}">{% trans "Start Date From" %}</label>
-                                                        {{ f.form.start_date_from }}
-                                                    </div>
-                                                </div>
-                                                <div class="col-sm-6">
-                                                    <div class="oh-input-group">
-                                                        <label class="oh-label" for="{{f.form.start_date_till.id_for_label}}">{% trans "Start Date Till" %}</label>
-                                                        {{ f.form.start_date_till }}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="row">
-                                                <div class="col-sm-6">
-                                                    <div class="oh-input-group">
-                                                        <label class="oh-label" for="{{f.form.end_date_from.id_for_label}}">{% trans "End Date From" %}</label>
-                                                        {{ f.form.end_date_from }}
-                                                    </div>
-                                                </div>
-                                                <div class="col-sm-6">
-                                                    <div class="oh-input-group">
-                                                        <label class="oh-label" for="{{f.form.end_date_till.id_for_label}}">{% trans "End Date Till" %}</label>
-                                                        {{ f.form.end_date_till }}
-                                                    </div>
-                                                </div>
-                                            </div>
-
                                         </div>
                                     </div>
                                 </div>
-                                <div class="oh-dropdown__filter-footer">
-                                    <button type="button"
-                                        class="oh-btn oh-btn--secondary oh-btn--small w-100 filterButton"
-                                        id="objective-filter-form-submit" onclick="loadFilteredPivotData();">
-                                        {% trans "Filter" %}
-                                    </button>
+                                <div class="oh-dropdown__filter-footer pr-filter-footer">
+                                    <button type="button" class="oh-btn oh-btn--light oh-btn--small" id="reset-filter-btn">{% trans "Clear" %}</button>
+                                    <button type="button" class="oh-btn oh-btn--secondary oh-btn--small filterButton" id="objective-filter-form-submit" @click="open = false" onclick="loadFilteredPivotData();">{% trans "Filter" %}</button>
                                 </div>
                             </div>
                         </div>
@@ -347,68 +300,194 @@
                 </div>
             </form>
 
-
             <!-- Payroll Summary & Export Buttons -->
-            <button type="button" id="payroll-summary-btn" class="oh-btn oh-btn--light me-2" style="margin-top: 10px;">
-                <ion-icon name="stats-chart-outline" class="mr-1"></ion-icon>
+            <button type="button" id="payroll-summary-btn" class="oh-btn oh-btn--light">
+                <ion-icon name="stats-chart-outline" aria-hidden="true"></ion-icon>
                 {% trans "Payroll Summary" %}
             </button>
-            <button type="button" id="payroll-summary-pdf-btn" class="oh-btn oh-btn--light me-2" style="margin-top: 10px;">
-                <ion-icon name="document-text-outline" class="mr-1"></ion-icon>
+            <button type="button" id="payroll-summary-pdf-btn" class="oh-btn oh-btn--light">
+                <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
                 {% trans "Summary PDF" %}
             </button>
-            <button id="export-btn" class="oh-btn oh-btn--secondary" style="margin-top: 10px;">
-                <ion-icon name="download-outline" class="mr-1 md hydrated" role="img" aria-label="download"></ion-icon>
+            <button type="button" id="export-btn" class="oh-btn oh-btn--secondary">
+                <ion-icon name="download-outline" aria-hidden="true"></ion-icon>
                 {% trans "Export Table" %}
             </button>
         </div>
     </div>
 
-    <!-- Model Selection Dropdown -->
-    <span class="ms-1 fw-bold" style="font-size:16px;">Choose Report : </span>
-    <select id="model-select" class="oh-select oh-select--sm ml-2 mb-2" style="width: 200px;">
-        <option value="payslip">Payslip</option>
-        <option value="allowance">Allowance & Deduction</option>
-        <option value="employer_liability">Employer Tax Liability</option>
-        <option value="cash_requirement">Cash Requirement</option>
-    </select>
-
-    <!-- Download PDF Button -->
-    {% if request.user.is_superuser %}
-    <p>{% trans "Legacy tax previews and exports use payslip work periods. Review the California worksheets for amounts based on recorded payment dates." %}</p>
-    <button id="download-tax-forms-btn" class="oh-btn oh-btn--secondary ml-2 mb-2" style="display:none;">
-        <ion-icon name="document-text-outline" class="mr-1"></ion-icon>
-        {% trans "Legacy Tax Forms (PDF)" %}
-    </button>
-    <button id="download-w2-w3-forms-btn" class="oh-btn oh-btn--secondary ml-2 mb-2" style="display:none;">
-        <ion-icon name="document-attach-outline" class="mr-1"></ion-icon>
-        {% trans "Legacy W-2/W-3 (PDF)" %}
-    </button>
-    <button id="download-w2-w3-csv-btn" class="oh-btn oh-btn--secondary ml-2 mb-2" style="display:none;">
-        <ion-icon name="download-outline" class="mr-1"></ion-icon>
-        {% trans "Legacy W-2/W-3 (CSV)" %}
-    </button>
-    <div id="preview-tax-forms-controls" class="d-inline-flex align-items-center ml-2 mb-2" style="display:none;">
-        <span class="mr-2">🔍 {% trans "Preview & Edit" %}:</span>
-        <button type="button" class="oh-btn oh-btn--secondary oh-btn--small preview-tax-form-btn mr-1" data-form-type="941">Form 941</button>
-        <button type="button" class="oh-btn oh-btn--secondary oh-btn--small preview-tax-form-btn mr-1" data-form-type="940">Form 940</button>
-        <button type="button" class="oh-btn oh-btn--secondary oh-btn--small preview-tax-form-btn mr-1" data-form-type="de9">Form DE9</button>
-        <button type="button" class="oh-btn oh-btn--secondary oh-btn--small preview-tax-form-btn" data-form-type="de9c">Form DE9C</button>
+    <!-- Model Selection Toolbar -->
+    <div class="pr-report-controls">
+        <div class="pr-report-controls__group">
+            <label for="model-select" class="pr-report-controls__label">{% trans "Choose Report" %}</label>
+            <select id="model-select" class="oh-select oh-select--sm pr-report-controls__select">
+                <option value="payslip">{% trans "Payslip" %}</option>
+                <option value="allowance">{% trans "Allowance & Deduction" %}</option>
+                <option value="employer_liability">{% trans "Employer Tax Liability" %}</option>
+                <option value="cash_requirement">{% trans "Cash Requirement" %}</option>
+            </select>
+            <button type="button" id="clear-filters-btn" class="oh-btn oh-btn--light oh-btn--small" hidden>
+                <ion-icon name="close-circle-outline" aria-hidden="true"></ion-icon>
+                {% trans "Clear Filters" %}
+            </button>
+        </div>
+        <p id="report-status" class="pr-report-status" role="status" aria-live="polite"></p>
     </div>
+
+    <!-- Inline Feedback Alert -->
+    <div id="report-feedback" class="pr-report-alert" role="alert" hidden>
+        <span id="report-feedback-text"></span>
+        <button type="button" id="report-feedback-close" class="pr-report-alert__close" aria-label="{% trans 'Dismiss' %}">
+            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+        </button>
+    </div>
+
+    <!-- Legacy Tax Export & Preview Panel (Superuser Only, shown on Employer Tax Liability) -->
+    {% if request.user.is_superuser %}
+    <section id="legacy-tax-panel" class="pr-legacy-tax-panel" aria-label="{% trans 'Legacy Tax Forms' %}" hidden>
+        <p class="pr-legacy-tax-panel__note">{% trans "Legacy tax previews and exports use payslip work periods. Review the California worksheets for amounts based on recorded payment dates." %}</p>
+        <div class="pr-legacy-tax-panel__actions">
+            <button type="button" id="download-tax-forms-btn" class="oh-btn oh-btn--secondary oh-btn--small">
+                <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
+                {% trans "Legacy Tax Forms (PDF)" %}
+            </button>
+            <button type="button" id="download-w2-w3-forms-btn" class="oh-btn oh-btn--secondary oh-btn--small">
+                <ion-icon name="document-attach-outline" aria-hidden="true"></ion-icon>
+                {% trans "Legacy W-2/W-3 (PDF)" %}
+            </button>
+            <button type="button" id="download-w2-w3-csv-btn" class="oh-btn oh-btn--secondary oh-btn--small">
+                <ion-icon name="download-outline" aria-hidden="true"></ion-icon>
+                {% trans "Legacy W-2/W-3 (CSV)" %}
+            </button>
+            <div id="preview-tax-forms-controls" class="pr-preview-group">
+                <span class="pr-preview-group__label">
+                    <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+                    {% trans "Preview & Edit" %}:
+                </span>
+                <button type="button" class="oh-btn oh-btn--light oh-btn--small preview-tax-form-btn" data-form-type="941">Form 941</button>
+                <button type="button" class="oh-btn oh-btn--light oh-btn--small preview-tax-form-btn" data-form-type="940">Form 940</button>
+                <button type="button" class="oh-btn oh-btn--light oh-btn--small preview-tax-form-btn" data-form-type="de9">Form DE9</button>
+                <button type="button" class="oh-btn oh-btn--light oh-btn--small preview-tax-form-btn" data-form-type="de9c">Form DE9C</button>
+            </div>
+        </div>
+    </section>
     {% endif %}
 
     <!-- Pivot Container -->
-    <div id="pivot-container" class="mb-5" style="width: 100%; overflow-x: auto;">
-        <div id="pivot-payslip" class="pivot-wrapper" style="display:none;width: 100%; overflow-x: auto;"></div>
-        <div id="pivot-allowance" class="pivot-wrapper" style="display:none;width: 100%; overflow-x: auto;"></div>
-        <div id="pivot-liability" class="pivot-wrapper" style="display:none;width: 100%; overflow-x: auto;"></div>
-        <div id="pivot-cash" class="pivot-wrapper" style="display:none;width: 100%; overflow-x: auto;"></div>
+    <div id="pivot-container" class="pr-pivot-card mb-5" role="region" aria-label="{% trans 'Payroll pivot report' %}" tabindex="0" aria-busy="false">
+        <div id="pivot-payslip" class="pivot-wrapper" style="display:none;"></div>
+        <div id="pivot-allowance" class="pivot-wrapper" style="display:none;"></div>
+        <div id="pivot-liability" class="pivot-wrapper" style="display:none;"></div>
+        <div id="pivot-cash" class="pivot-wrapper" style="display:none;"></div>
     </div>
 </div>
 
-
 <script>
     $(function () {
+        const MODEL_CONFIG = {
+            payslip: {
+                containerId: "pivot-payslip",
+                rows: ["Employee", "Basic Salary", "Allowance Title", "Allowance Amount", "Total Allowance Amount", "Gross Pay", "Deduction Title", "Deduction Amount", "Total Deductions", "Net Pay"],
+            },
+            allowance: {
+                containerId: "pivot-allowance",
+                rows: ["Employee", "Allowance & Deduction", "Allowance & Deduction Title", "Allowance & Deduction Amount"],
+            },
+            employer_liability: {
+                containerId: "pivot-liability",
+                rows: ["Employee", "Tax Component", "Employer Liability", "Employee Withheld", "Rate"],
+            },
+            cash_requirement: {
+                containerId: "pivot-cash",
+                rows: ["Category", "Payee", "Amount"],
+            },
+        };
+
+        const TAX_SETTING_FIELD_NAMES = new Set([
+            "deposit_schedule",
+            "monthly_tax_liability_month1",
+            "monthly_tax_liability_month2",
+            "monthly_tax_liability_month3",
+            "quarter_total_tax_liability",
+            "business_closed",
+            "final_wage_date",
+            "seasonal_employer",
+            "third_party_designee",
+            "third_party_designee_pin",
+            "third_party_designee_name",
+            "third_party_designee_phone",
+            "signer_name",
+            "signer_title",
+            "signer_daytime_phone",
+        ]);
+
+        let activeRequest = null;
+        let lastStatusMessage = "";
+
+        function setReportStatus(message) {
+            const el = document.getElementById("report-status");
+            if (!el) return;
+            let nextText = message || "";
+            if (nextText && nextText === lastStatusMessage) {
+                nextText += "\u00A0";
+            }
+            lastStatusMessage = nextText;
+            el.textContent = nextText;
+        }
+
+        function showFeedback(message, type) {
+            const banner = document.getElementById("report-feedback");
+            const textEl = document.getElementById("report-feedback-text");
+            if (!banner || !textEl) return;
+            banner.classList.remove("pr-report-alert--error", "pr-report-alert--success");
+            if (type === "error") banner.classList.add("pr-report-alert--error");
+            if (type === "success") banner.classList.add("pr-report-alert--success");
+            textEl.textContent = message;
+            banner.hidden = false;
+        }
+
+        function hideFeedback() {
+            const banner = document.getElementById("report-feedback");
+            if (banner) banner.hidden = true;
+        }
+
+        $("#report-feedback-close").off("click.prReport").on("click.prReport", hideFeedback);
+
+        function updateFilterBadge() {
+            const formEl = document.getElementById("filterForm");
+            if (!formEl) return;
+            const seenNames = new Set();
+            let activeCount = 0;
+            Array.from(formEl.elements).forEach((el) => {
+                if (!el.name || TAX_SETTING_FIELD_NAMES.has(el.name) || seenNames.has(el.name)) return;
+                if (el.type === "checkbox" || el.type === "radio") {
+                    if (el.checked) {
+                        seenNames.add(el.name);
+                        activeCount += 1;
+                    }
+                } else if (el.tagName === "SELECT" && el.multiple) {
+                    const selected = Array.from(el.selectedOptions).filter((opt) => opt.value !== "");
+                    if (selected.length > 0) {
+                        seenNames.add(el.name);
+                        activeCount += 1;
+                    }
+                } else if (String(el.value || "").trim() !== "") {
+                    seenNames.add(el.name);
+                    activeCount += 1;
+                }
+            });
+
+            const badge = document.getElementById("filterCount");
+            const clearBtn = document.getElementById("clear-filters-btn");
+            if (badge) {
+                badge.textContent = String(activeCount);
+                badge.hidden = activeCount === 0;
+            }
+            if (clearBtn) {
+                clearBtn.hidden = activeCount === 0;
+            }
+        }
+
         function formatAccountingCurrencyJS(val) {
             const num = Number(val);
             if (!Number.isFinite(num)) return val;
@@ -444,11 +523,11 @@
             const table = document.querySelector(`#${containerId} .pvtTable`);
             if (!table) return;
             const axisHeaders = Array.from(table.querySelectorAll("thead th.pvtAxisLabel"));
-            const headerNames = axisHeaders.map(th => th.textContent.trim());
+            const headerNames = axisHeaders.map((th) => th.textContent.trim());
             const occupied = {};
             Array.from(table.querySelectorAll("tbody tr")).forEach((row, rIdx) => {
                 let colIdx = 0;
-                Array.from(row.cells).forEach(cell => {
+                Array.from(row.cells).forEach((cell) => {
                     while (occupied[`${rIdx}-${colIdx}`]) colIdx++;
                     const rs = parseInt(cell.getAttribute("rowspan"), 10) || 1;
                     const cs = parseInt(cell.getAttribute("colspan"), 10) || 1;
@@ -459,7 +538,11 @@
                     }
                     const raw = cell.textContent.trim();
                     const isLabelCell = cell.classList.contains("pvtRowLabel");
-                    const isAggValueCell = (cell.classList.contains("pvtVal") || cell.classList.contains("pvtTotal") || cell.classList.contains("pvtGrandTotal")) && aggregatorName !== "Count" && aggregatorName !== "Count Unique Values";
+                    const isAggValueCell = (
+                        cell.classList.contains("pvtVal") ||
+                        cell.classList.contains("pvtTotal") ||
+                        cell.classList.contains("pvtGrandTotal")
+                    ) && aggregatorName !== "Count" && aggregatorName !== "Count Unique Values";
                     if (/^-?\d+(?:\.\d+)?$/.test(raw)) {
                         if (isLabelCell && isMonetaryHeader(headerNames[colIdx])) {
                             cell.textContent = formatAccountingCurrencyJS(raw);
@@ -474,121 +557,83 @@
             });
         }
 
-        // Function to load pivot data dynamically
-        function loadPivotData(model) {
-            let url = `payroll-pivot?model=${model}`;
+        function buildDynamicPayslipRows(data) {
+            const allKeys = new Set();
+            data.forEach((row) => {
+                Object.keys(row).forEach((key) => {
+                    if (key.startsWith("Allowance - ") || key.startsWith("Deduction - ")) {
+                        allKeys.add(key);
+                    }
+                });
+            });
+            const sortedKeys = Array.from(allKeys).sort();
+            const rowsConfig = ["Employee", "Basic Salary"];
+            sortedKeys.filter((k) => k.startsWith("Allowance - ")).forEach((k) => rowsConfig.push(k));
+            rowsConfig.push("Total Allowance Amount", "Gross Pay");
+            sortedKeys.filter((k) => k.startsWith("Deduction - ")).forEach((k) => rowsConfig.push(k));
+            rowsConfig.push("Total Deductions", "Net Pay");
+            return rowsConfig;
+        }
 
-            // Hide all containers first
+        function toggleLegacyTaxPanel(model) {
+            const panel = document.getElementById("legacy-tax-panel");
+            if (panel) {
+                panel.hidden = model !== "employer_liability";
+            }
+        }
+
+        function loadPivotData(model, useFilters = false) {
+            const cfg = MODEL_CONFIG[model] || MODEL_CONFIG.payslip;
+            const containerId = cfg.containerId;
+            let rowsConfig = cfg.rows.slice();
+
+            const formData = useFilters ? $("#filterForm").serialize() : "";
+            const url = formData ? `payroll-pivot?model=${encodeURIComponent(model)}&${formData}` : `payroll-pivot?model=${encodeURIComponent(model)}`;
+
+            hideFeedback();
+            toggleLegacyTaxPanel(model);
             $(".pivot-wrapper").hide();
-            $("#download-tax-forms-btn").hide();
-            $("#preview-tax-forms-controls").hide();
-            $("#download-w2-w3-forms-btn").hide();
-            $("#download-w2-w3-csv-btn").hide();
+            $("#" + containerId).show();
+            $("#pivot-container").attr("aria-busy", "true");
+            setReportStatus("{% trans 'Loading report data...' %}");
+            updateFilterBadge();
 
-            // Determine current container and row config
-            let containerId = "";
-            let rowsConfig = [];
-
-            if (model === "payslip") {
-                containerId = "pivot-payslip";
-                // Enhanced Payroll Register View
-                rowsConfig = ["Employee", "Basic Salary", "Allowance Title", "Allowance Amount", "Total Allowance Amount", "Gross Pay", "Deduction Title", "Deduction Amount", "Total Deductions", "Net Pay"];
-            } else if (model === "allowance") {
-                containerId = "pivot-allowance";
-                rowsConfig = ["Employee", "Allowance & Deduction", "Allowance & Deduction Title", "Allowance & Deduction Amount"];
-            } else if (model === "employer_liability") {
-                containerId = "pivot-liability";
-                rowsConfig = ["Employee", "Tax Component", "Employer Liability", "Employee Withheld", "Rate"];
-                $("#download-tax-forms-btn").show();
-                $("#preview-tax-forms-controls").css("display", "inline-flex");
-                $("#download-w2-w3-forms-btn").show();
-                $("#download-w2-w3-csv-btn").show();
-            } else if (model === "cash_requirement") {
-                containerId = "pivot-cash";
-                rowsConfig = ["Category", "Payee", "Amount"];
+            if (activeRequest && activeRequest.readyState !== 4) {
+                activeRequest.abort();
             }
 
-            // Show relevant container
-            $("#" + containerId).show();
+            const req = $.getJSON(url);
+            activeRequest = req;
 
+            req.done(function (data) {
+                if (activeRequest !== req) return;
+                const records = Array.isArray(data) ? data : [];
 
-            $.getJSON(url, function (data) {
-                // DYNAMIC COLUMN DETECTION
-                // If model is "payslip", scan the data to find all columns starting with "Allowance -" or "Deduction -"
-                if (model === "payslip" && data.length > 0) {
-                    let dynamicCols = [];
-                    // We check the first few records to find all possible keys (in case some rows don't have all deductions)
-                    // Actually better to check all, but for perf let's just use the first record or manage via keys
-                    let allKeys = new Set();
-                    data.forEach(row => {
-                        Object.keys(row).forEach(key => {
-                            if (key.startsWith("Allowance - ") || key.startsWith("Deduction - ")) {
-                                allKeys.add(key);
-                            }
-                        });
-                    });
-
-                    // Sort keys to look nice (allowances first, then deductions)
-                    let sortedKeys = Array.from(allKeys).sort();
-
-                    // Insert these dynamic columns into rowsConfig before "Gross Pay" or after "Basic Salary"
-                    // Current config: ["Employee", "Basic Salary", "Allowance Title", "Allowance Amount", "Total Allowance Amount", "Gross Pay", "Deduction Title", "Deduction Amount", "Total Deduction Amount", "Net Pay"]
-                    // We want: Employee, Basic Salary, [Dynamic Allowances], Gross Pay, [Dynamic Deductions], Net Pay
-
-                    // Let's rebuild rowsConfig for matrix view
-                    rowsConfig = ["Employee", "Basic Salary"];
-
-                    // Add Allowances
-                    sortedKeys.filter(k => k.startsWith("Allowance - ")).forEach(k => rowsConfig.push(k));
-
-                    rowsConfig.push("Total Allowance Amount");
-                    rowsConfig.push("Gross Pay");
-
-                    // Add Deductions
-                    sortedKeys.filter(k => k.startsWith("Deduction - ")).forEach(k => rowsConfig.push(k));
-
-                    rowsConfig.push("Total Deductions");
-                    rowsConfig.push("Net Pay");
+                if (model === "payslip" && records.length > 0) {
+                    rowsConfig = buildDynamicPayslipRows(records);
                 }
 
-                // Add Plotly renderers correctly
-                let plotlyRenderers = $.pivotUtilities.plotly_renderers;
-
-                // Initialize pivot table with Plotly enabled
-                $("#" + containerId).pivotUI(data, {
-
+                const plotlyRenderers = $.pivotUtilities.plotly_renderers;
+                $("#" + containerId).pivotUI(records, {
                     rows: rowsConfig,
-                    cols: [], // Default columns
-                    aggregatorName: "Count", // Default aggregator
-                    rendererName: "Table", // Default view as Table
-
-                    renderers: $.extend(
-                        $.pivotUtilities.renderers,
-                        plotlyRenderers // Adding Plotly renderers
-                    ),
-
+                    cols: [],
+                    aggregatorName: "Count",
+                    rendererName: "Table",
+                    renderers: $.extend($.pivotUtilities.renderers, plotlyRenderers),
                     onRefresh: function (config) {
-                        let currentRenderer = config.rendererName;
-                        if (
-                            currentRenderer === "Table" ||
-                            currentRenderer === "Table Barchart" ||
-                            currentRenderer === "Heatmap" ||
-                            currentRenderer === "Row Heatmap" ||
-                            currentRenderer === "Col Heatmap"
-                        ) {
-                            $("#export-btn").show(); // Show button for tables
+                        const currentRenderer = config.rendererName;
+                        const tableRenderers = ["Table", "Table Barchart", "Heatmap", "Row Heatmap", "Col Heatmap"];
+                        if (tableRenderers.includes(currentRenderer)) {
+                            $("#export-btn").show();
                         } else {
-                            $("#export-btn").hide(); // Hide button for charts
+                            $("#export-btn").hide();
                         }
 
-                        // ✅ Hide fields from the dropdown but keep them visible in the table
-                        // We might want to hide the "Title" and "Amount" raw string columns if using matrix view to avoid clutter
-                        let hiddenFields = ["Allowance Title", "Allowance Amount", "Deduction Title", "Deduction Amount"];
-
+                        const hiddenFields = ["Allowance Title", "Allowance Amount", "Deduction Title", "Deduction Amount"];
                         setTimeout(function () {
                             $(".pvtAttrDropdown option").each(function () {
                                 if (hiddenFields.includes($(this).text())) {
-                                    $(this).remove(); // Remove from selection
+                                    $(this).remove();
                                 }
                             });
                             formatPivotAccountingCells(containerId, currentRenderer ? config.aggregatorName : "");
@@ -596,322 +641,270 @@
                     },
                 });
 
-                window.loadFilteredPivotData = function loadFilteredPivotData() {
-                    const selectedModel = $("#model-select").val();
-                    const formData = $("#filterForm").serialize();
-
-                    $(".pivot-wrapper").hide();
-
-                    let containerId = "";
-                    let rowsConfig = [];
-
-                    if (model === "payslip") {
-                        containerId = "pivot-payslip";
-                        rowsConfig = ["Employee", "Basic Salary", "Allowance Title", "Allowance Amount", "Total Allowance Amount", "Gross Pay", "Deduction Title", "Deduction Amount", "Total Deduction Amount", "Net Pay"];
-                    } else if (model === "allowance") {
-                        containerId = "pivot-allowance";
-                        rowsConfig = ["Employee", "Allowance & Deduction", "Allowance & Deduction Title", "Allowance & Deduction Amount"];
-                    } else if (model === "employer_liability") {
-                        containerId = "pivot-liability";
-                        rowsConfig = ["Employee", "Tax Component", "Employer Liability", "Employee Withheld", "Rate"];
-                    } else if (model === "cash_requirement") {
-                        containerId = "pivot-cash";
-                        rowsConfig = ["Category", "Payee", "Amount"];
-                    }
-
-                    $("#" + containerId).show();
-
-                    $.getJSON(`payroll-pivot?model=${selectedModel}&${formData}`, function (data) {
-
-                        // DYNAMIC COLUMN DETECTION (Replicated for Filtered View)
-                        if (model === "payslip" && data.length > 0) {
-                            let allKeys = new Set();
-                            data.forEach(row => {
-                                Object.keys(row).forEach(key => {
-                                    if (key.startsWith("Allowance - ") || key.startsWith("Deduction - ")) {
-                                        allKeys.add(key);
-                                    }
-                                });
-                            });
-                            let sortedKeys = Array.from(allKeys).sort();
-                            rowsConfig = ["Employee", "Basic Salary"];
-                            sortedKeys.filter(k => k.startsWith("Allowance - ")).forEach(k => rowsConfig.push(k));
-                            rowsConfig.push("Total Allowance Amount");
-                            rowsConfig.push("Gross Pay");
-                            sortedKeys.filter(k => k.startsWith("Deduction - ")).forEach(k => rowsConfig.push(k));
-                            rowsConfig.push("Total Deduction Amount");
-                            rowsConfig.push("Net Pay");
-                        }
-
-                        const plotlyRenderers = $.pivotUtilities.plotly_renderers;
-
-                        $("#" + containerId).pivotUI(data, {
-                            rows: rowsConfig,
-                            cols: [],
-                            aggregatorName: "Count",
-                            rendererName: "Table",
-                            renderers: $.extend($.pivotUtilities.renderers, plotlyRenderers),
-                            onRefresh: function (config) {
-                                const currentRenderer = config.rendererName;
-                                if (["Table", "Table Barchart", "Heatmap", "Row Heatmap", "Col Heatmap"].includes(currentRenderer)) {
-                                    $("#export-btn").show();
-                                } else {
-                                    $("#export-btn").hide();
-                                }
-                                setTimeout(function () {
-                                    formatPivotAccountingCells(containerId, config.aggregatorName);
-                                }, 10);
-                            }
-                        });
-                    });
-                }
-
-
-
-                // Export to Excel on button click
-                $("#export-btn").on("click", function () {
-                    let visiblePivot = $(".pivot-wrapper:visible .pvtTable").closest(".pivot-wrapper");
-
-                    if (visiblePivot.length) {
-                        exportTableToExcel(visiblePivot.attr("id"), "pivot_report.xlsx");
-                    }
-                });
-
-
-                // Export Function
-                async function exportTableToExcel(containerId, filename) {
-                    let table = document.querySelector(`#${containerId} .pvtTable`);
-                    if (!table) {
-                        alert("No table found to export.");
-                        return;
-                    }
-
-                    const workbook = new ExcelJS.Workbook();
-                    const worksheet = workbook.addWorksheet("Pivot Data");
-                    const baseRow = 5;
-                    const baseCol = 5;
-
-                    let currentRow = baseRow;
-
-                    // Add company details first (if not 'all')
-                    if ('{{company}}' !== 'all') {
-                        const companyDetails = {
-                            name: "{{ company.company|escapejs }}",
-                            address: "{{ company.address|escapejs }}",
-                            country: "{{ company.country|escapejs }}",
-                            state: "{{ company.state|escapejs }}",
-                            city: "{{ company.city|escapejs }}",
-                            zip: "{{ company.zip|escapejs }}"
-                        };
-
-                        function getBase64FromUrl(url) {
-                            return fetch(url)
-                                .then(response => response.blob())
-                                .then(blob => new Promise((resolve, reject) => {
-                                    const reader = new FileReader();
-                                    reader.onloadend = () => resolve(reader.result);
-                                    reader.onerror = reject;
-                                    reader.readAsDataURL(blob);
-                                }));
-                        }
-
-                        const logoUrl = "{{ protocol }}://{{ host }}{{ company.icon.url }}";
-                        await getBase64FromUrl(logoUrl).then((base64) => {
-                            const base64Data = base64.split(',')[1];
-                            const imageId = workbook.addImage({
-                                base64: base64Data,
-                                extension: 'png'
-                            });
-
-                            worksheet.addImage(imageId, {
-                                tl: { col: baseCol - 1, row: currentRow - 1 },
-                                ext: { width: 80, height: 80 }
-                            });
-                        });
-
-                        // Merge cells for company details text
-                        const companyTextCell = worksheet.getCell(currentRow, baseCol + 1);
-                        worksheet.mergeCells(currentRow, baseCol + 1, currentRow, baseCol + 2);
-                        companyTextCell.value = {
-                            richText: [
-                                { text: `\n${companyDetails.name}\n`, font: { size: 14, bold: true, color: { argb: 'FF333333' } } },
-                                { text: `${companyDetails.address}\n`, font: { size: 11, color: { argb: 'FF333333' } } },
-                                { text: `${companyDetails.country}, ${companyDetails.state}, ${companyDetails.city}\n`, font: { size: 11, color: { argb: 'FF333333' } } },
-                                { text: `ZIP: ${companyDetails.zip}`, font: { size: 11, color: { argb: 'FF333333' } } }
-                            ]
-                        };
-                        companyTextCell.alignment = {
-                            horizontal: 'left',
-                            vertical: 'top',
-                            wrapText: true
-                        };
-                        worksheet.getRow(currentRow).height = 80;
-
-                        currentRow += 2; // Leave a blank row
-                    }
-
-                    // Add timestamp
-                    const timestamp = new Date().toLocaleDateString('en-GB') + ' ' +
-                        new Date().toLocaleTimeString('en-US', {
-                            hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
-                        });
-
-                    const downloadCell = worksheet.getCell(currentRow, baseCol);
-                    worksheet.mergeCells(currentRow, baseCol, currentRow, baseCol + 3);
-                    downloadCell.value = `Generated on: ${timestamp}`;
-                    downloadCell.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
-                    downloadCell.font = { size: 10, italic: true, color: { argb: 'FF666666' }, bold: true };
-
-                    currentRow += 3; // Leave some rows before the table
-
-                    // ------------------------
-                    // Render pivot table
-                    // ------------------------
-                    const cellMap = {};
-                    const allRows = Array.from(table.rows);
-                    const lastRowIndex = allRows.length - 1;
-
-                    allRows.forEach((row, rowIndex) => {
-
-                        let colIndex = baseCol;
-
-                        Array.from(row.cells).forEach((cell) => {
-
-                            while (cellMap[`${currentRow + rowIndex}-${colIndex}`]) {
-                                colIndex++;
-                            }
-
-                            const rowspan = parseInt(cell.getAttribute("rowspan")) || 1;
-                            const colspan = parseInt(cell.getAttribute("colspan")) || 1;
-                            const cellValue = cell.textContent.trim();
-
-                            const excelCell = worksheet.getCell(currentRow + rowIndex, colIndex);
-                            excelCell.value = cellValue;
-
-                            const isHeader = rowIndex === 0;
-                            const isLastRow = rowIndex === lastRowIndex;
-
-                            excelCell.font = {
-                                bold: isHeader || isLastRow,
-                                size: isHeader ? 12 : 11,
-                                color: {
-                                    argb: isHeader ? 'FFFFFFFF' :
-                                        isLastRow ? 'FF000000' :
-                                            'FF000000'
-                                }
-                            };
-
-                            excelCell.fill = {
-                                type: 'pattern',
-                                pattern: 'solid',
-                                fgColor: {
-                                    argb: isHeader ? 'FF545454' :
-                                        isLastRow ? 'FFFFE599' :  // light yellow
-                                            'FFF5F5F5'
-                                }
-                            };
-
-                            excelCell.border = {
-                                top: { style: 'thin' },
-                                left: { style: 'thin' },
-                                bottom: { style: 'thin' },
-                                right: { style: 'thin' }
-                            };
-                            excelCell.alignment = { horizontal: "center", vertical: "middle" };
-
-                            // Merge
-                            if (rowspan > 1 || colspan > 1) {
-                                worksheet.mergeCells(
-                                    currentRow + rowIndex,
-                                    colIndex,
-                                    currentRow + rowIndex + rowspan - 1,
-                                    colIndex + colspan - 1
-                                );
-
-                                for (let r = 0; r < rowspan; r++) {
-                                    for (let c = 0; c < colspan; c++) {
-                                        cellMap[`${currentRow + rowIndex + r}-${colIndex + c}`] = true;
-                                    }
-                                }
-                            } else {
-                                cellMap[`${currentRow + rowIndex}-${colIndex}`] = true;
-                            }
-
-                            colIndex++;
-                        });
-                    });
-
-                    worksheet.getRow(currentRow + lastRowIndex).height = 25; // adjust height for Total
-
-                    worksheet.getRow(currentRow).height = 30; // adjust height for Heading
-
-                    // Auto-adjust column widths
-                    worksheet.columns.forEach(column => {
-                        let maxLength = 2;
-                        column.eachCell({ includeEmpty: true }, cell => {
-                            const value = cell.value ? cell.value.toString() : '';
-                            maxLength = Math.max(maxLength, value.length);
-                        });
-                        column.width = maxLength + 3;
-                    });
-
-                    // Save
-                    const buffer = await workbook.xlsx.writeBuffer();
-                    const blob = new Blob([buffer], {
-                        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                    });
-
-                    const link = document.createElement("a");
-                    link.href = URL.createObjectURL(blob);
-                    link.download = filename;
-                    link.click();
+                setReportStatus(
+                    records.length === 0
+                        ? "{% trans 'No records match the current selection.' %}"
+                        : `${records.length} {% trans 'records loaded' %}`
+                );
+            }).fail(function (_xhr, textStatus) {
+                if (textStatus === "abort") return;
+                showFeedback("{% trans 'Unable to load payroll report data right now.' %}", "error");
+                setReportStatus("{% trans 'Failed to load report.' %}");
+            }).always(function () {
+                if (activeRequest === req) {
+                    $("#pivot-container").attr("aria-busy", "false");
                 }
             });
         }
-        // Initial load with all models
-        loadPivotData("payslip");
 
-        // Model selection change event
-        $("#model-select").on("change", function () {
-            let selectedModel = $(this).val();
-            loadPivotData(selectedModel); // Reload pivot data with selected model
+        window.loadFilteredPivotData = function loadFilteredPivotData() {
+            const selectedModel = $("#model-select").val();
+            loadPivotData(selectedModel, true);
+        };
+
+        async function exportTableToExcel(containerId, filename) {
+            const table = document.querySelector(`#${containerId} .pvtTable`);
+            if (!table) {
+                showFeedback("{% trans 'No table found to export.' %}", "error");
+                return;
+            }
+
+            const workbook = new ExcelJS.Workbook();
+            const worksheet = workbook.addWorksheet("Pivot Data");
+            const baseRow = 5;
+            const baseCol = 5;
+            let currentRow = baseRow;
+
+            {% if company and company != 'all' %}
+            const companyDetails = {
+                name: "{{ company.company|escapejs }}",
+                address: "{{ company.address|escapejs }}",
+                country: "{{ company.country|escapejs }}",
+                state: "{{ company.state|escapejs }}",
+                city: "{{ company.city|escapejs }}",
+                zip: "{{ company.zip|escapejs }}"
+            };
+
+            {% if company.icon %}
+            try {
+                const response = await fetch("{{ company.icon.url|escapejs }}");
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const base64 = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onloadend = () => resolve(reader.result);
+                        reader.onerror = reject;
+                        reader.readAsDataURL(blob);
+                    });
+                    const base64Data = base64.split(",")[1];
+                    if (base64Data) {
+                        const imageId = workbook.addImage({
+                            base64: base64Data,
+                            extension: "png",
+                        });
+                        worksheet.addImage(imageId, {
+                            tl: { col: baseCol - 1, row: currentRow - 1 },
+                            ext: { width: 80, height: 80 },
+                        });
+                    }
+                }
+            } catch (_err) {
+                // Continue Excel export cleanly if company logo cannot be fetched
+            }
+            {% endif %}
+
+            const companyTextCell = worksheet.getCell(currentRow, baseCol + 1);
+            worksheet.mergeCells(currentRow, baseCol + 1, currentRow, baseCol + 2);
+            companyTextCell.value = {
+                richText: [
+                    { text: `\n${companyDetails.name}\n`, font: { size: 14, bold: true, color: { argb: "FF333333" } } },
+                    { text: `${companyDetails.address}\n`, font: { size: 11, color: { argb: "FF333333" } } },
+                    { text: `${companyDetails.country}, ${companyDetails.state}, ${companyDetails.city}\n`, font: { size: 11, color: { argb: "FF333333" } } },
+                    { text: `ZIP: ${companyDetails.zip}`, font: { size: 11, color: { argb: "FF333333" } } }
+                ]
+            };
+            companyTextCell.alignment = {
+                horizontal: "left",
+                vertical: "top",
+                wrapText: true
+            };
+            worksheet.getRow(currentRow).height = 80;
+            currentRow += 2;
+            {% endif %}
+
+            const timestamp = new Date().toLocaleDateString("en-GB") + " " +
+                new Date().toLocaleTimeString("en-US", {
+                    hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true
+                });
+
+            const downloadCell = worksheet.getCell(currentRow, baseCol);
+            worksheet.mergeCells(currentRow, baseCol, currentRow, baseCol + 3);
+            downloadCell.value = `Generated on: ${timestamp}`;
+            downloadCell.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+            downloadCell.font = { size: 10, italic: true, color: { argb: "FF666666" }, bold: true };
+            currentRow += 3;
+
+            const cellMap = {};
+            const allRows = Array.from(table.rows);
+            const lastRowIndex = allRows.length - 1;
+
+            allRows.forEach((row, rowIndex) => {
+                let colIndex = baseCol;
+                Array.from(row.cells).forEach((cell) => {
+                    while (cellMap[`${currentRow + rowIndex}-${colIndex}`]) {
+                        colIndex++;
+                    }
+                    const rowspan = parseInt(cell.getAttribute("rowspan"), 10) || 1;
+                    const colspan = parseInt(cell.getAttribute("colspan"), 10) || 1;
+                    const cellValue = cell.textContent.trim();
+                    const excelCell = worksheet.getCell(currentRow + rowIndex, colIndex);
+                    excelCell.value = cellValue;
+
+                    const isHeader = rowIndex === 0;
+                    const isLastRow = rowIndex === lastRowIndex;
+
+                    excelCell.font = {
+                        bold: isHeader || isLastRow,
+                        size: isHeader ? 12 : 11,
+                        color: { argb: isHeader ? "FFFFFFFF" : "FF000000" }
+                    };
+                    excelCell.fill = {
+                        type: "pattern",
+                        pattern: "solid",
+                        fgColor: {
+                            argb: isHeader ? "FF545454" : isLastRow ? "FFFFE599" : "FFF5F5F5"
+                        }
+                    };
+                    excelCell.border = {
+                        top: { style: "thin" },
+                        left: { style: "thin" },
+                        bottom: { style: "thin" },
+                        right: { style: "thin" }
+                    };
+                    excelCell.alignment = { horizontal: "center", vertical: "middle" };
+
+                    if (rowspan > 1 || colspan > 1) {
+                        worksheet.mergeCells(
+                            currentRow + rowIndex,
+                            colIndex,
+                            currentRow + rowIndex + rowspan - 1,
+                            colIndex + colspan - 1
+                        );
+                        for (let r = 0; r < rowspan; r++) {
+                            for (let c = 0; c < colspan; c++) {
+                                cellMap[`${currentRow + rowIndex + r}-${colIndex + c}`] = true;
+                            }
+                        }
+                    } else {
+                        cellMap[`${currentRow + rowIndex}-${colIndex}`] = true;
+                    }
+                    colIndex++;
+                });
+            });
+
+            if (lastRowIndex >= 0) {
+                worksheet.getRow(currentRow + lastRowIndex).height = 25;
+            }
+            worksheet.getRow(currentRow).height = 30;
+
+            worksheet.columns.forEach((column) => {
+                let maxLength = 2;
+                column.eachCell({ includeEmpty: true }, (cell) => {
+                    const value = cell.value ? cell.value.toString() : "";
+                    maxLength = Math.max(maxLength, value.length);
+                });
+                column.width = maxLength + 3;
+            });
+
+            const buffer = await workbook.xlsx.writeBuffer();
+            const blob = new Blob([buffer], {
+                type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            });
+            const blobUrl = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = blobUrl;
+            link.download = filename;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        }
+
+        function resetFilterFields() {
+            const formEl = document.getElementById("filterForm");
+            if (!formEl) return;
+            Array.from(formEl.elements).forEach((el) => {
+                if (!el.name || TAX_SETTING_FIELD_NAMES.has(el.name)) return;
+                if (el.type === "checkbox" || el.type === "radio") {
+                    el.checked = false;
+                } else if (el.tagName === "SELECT") {
+                    Array.from(el.options).forEach((opt) => { opt.selected = false; });
+                    el.value = "";
+                    if (window.jQuery && $(el).hasClass("select2-hidden-accessible")) {
+                        $(el).trigger("change");
+                    }
+                } else {
+                    el.value = "";
+                }
+            });
+            updateFilterBadge();
+            loadPivotData($("#model-select").val(), false);
+        }
+
+        $("#export-btn").off("click.prReport").on("click.prReport", function () {
+            const visiblePivot = $(".pivot-wrapper:visible .pvtTable").closest(".pivot-wrapper");
+            if (visiblePivot.length) {
+                exportTableToExcel(visiblePivot.attr("id"), "pivot_report.xlsx");
+            } else {
+                showFeedback("{% trans 'No table found to export.' %}", "error");
+            }
         });
-        // Payroll Summary Buttons
-        $("#payroll-summary-btn").on("click", function (e) {
+
+        $("#reset-filter-btn, #clear-filters-btn").off("click.prReport").on("click.prReport", function () {
+            resetFilterFields();
+        });
+
+        $("#model-select").off("change.prReport").on("change.prReport", function () {
+            loadPivotData($(this).val(), false);
+        });
+
+        $("#payroll-summary-btn").off("click.prReport").on("click.prReport", function (e) {
             e.preventDefault();
             const formData = $("#filterForm").serialize();
             window.location.href = `{% url 'payroll-summary' %}?${formData}`;
         });
-        $("#payroll-summary-pdf-btn").on("click", function (e) {
+
+        $("#payroll-summary-pdf-btn").off("click.prReport").on("click.prReport", function (e) {
             e.preventDefault();
             const formData = $("#filterForm").serialize();
             window.location.href = `{% url 'payroll-summary-pdf' %}?${formData}`;
         });
-        // Download Tax Forms Button
-        $("#download-tax-forms-btn").on("click", function (e) {
+
+        $("#download-tax-forms-btn").off("click.prReport").on("click.prReport", function (e) {
             e.preventDefault();
             const formData = $("#filterForm").serialize();
-            // window.location.href handles the download
             window.location.href = `download-tax-forms?${formData}`;
         });
-        $("#download-w2-w3-forms-btn").on("click", function (e) {
+
+        $("#download-w2-w3-forms-btn").off("click.prReport").on("click.prReport", function (e) {
             e.preventDefault();
             const formData = $("#filterForm").serialize();
             window.location.href = `download-w2-w3-forms?${formData}`;
         });
-        $("#download-w2-w3-csv-btn").on("click", function (e) {
+
+        $("#download-w2-w3-csv-btn").off("click.prReport").on("click.prReport", function (e) {
             e.preventDefault();
             const formData = $("#filterForm").serialize();
             window.location.href = `download-w2-w3-csv?${formData}`;
         });
-        $(".preview-tax-form-btn").on("click", function (e) {
+
+        $(".preview-tax-form-btn").off("click.prReport").on("click.prReport", function (e) {
             e.preventDefault();
             const formType = $(this).data("form-type");
             const params = new URLSearchParams($("#filterForm").serialize());
             params.set("form_type", formType);
-            window.open(`/report/preview-tax-form?${params.toString()}`, "_blank");
+            window.open(`/report/preview-tax-form?${params.toString()}`, "_blank", "noopener");
         });
-        $("#save-tax-settings-btn").on("click", function (e) {
+
+        $("#save-tax-settings-btn").off("click.prReport").on("click.prReport", function (e) {
             e.preventDefault();
             const payload = {
                 third_party_designee_name: $("#third_party_designee_name").val(),
@@ -930,20 +923,19 @@
                 headers: { "X-CSRFToken": "{{ csrf_token }}" },
                 success: function () {
                     $("#save-tax-settings-btn").text("{% trans 'Saved' %}");
+                    showFeedback("{% trans 'Default Form 941 tax settings saved.' %}", "success");
                     setTimeout(function () {
                         $("#save-tax-settings-btn").text("{% trans 'Save as Default' %}");
                     }, 1200);
                 },
                 error: function () {
-                    alert("{% trans 'Unable to save tax settings right now.' %}");
+                    showFeedback("{% trans 'Unable to save tax settings right now.' %}", "error");
                 }
             });
         });
+
+        // Initial load
+        loadPivotData($("#model-select").val() || "payslip", false);
     });
-
-
 </script>
-
-
-
 {% endblock content %}
