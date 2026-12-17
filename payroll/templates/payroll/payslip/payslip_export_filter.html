@@ -1,29 +1,28 @@
 {% load i18n %}
-<div class="oh-modal__dialog">
-	<div class="oh-modal__dialog-header">
+<div class="oh-modal__dialog-header">
+	{% if report %}
+	<h2 class="oh-modal__dialog-title">{% trans "Payslip Report" %}</h2>
+	{% else %}
+	<h2 class="oh-modal__dialog-title">{% trans "Export Payslips" %}</h2>
+	{% endif %}
+	<button type="button" class="oh-modal__close" aria-label="Close">
+		<ion-icon name="close-outline"></ion-icon>
+	</button>
+</div>
+<div
+	class="oh-modal__dialog-body p-3 pt-2"
+	id="payslipReportModalBody"
+>
+	<form
 		{% if report %}
-		<h2 class="oh-modal__dialog-title">{% trans "Payslip Report" %}</h2>
+			action="{%url 'payslip-detailed-export' %}"
 		{% else %}
-		<h2 class="oh-modal__dialog-title">{% trans "Export Payslips" %}</h2>
+			action="{%url 'payslip-info-export' %}"
 		{% endif %}
-		<button class="oh-modal__close" aria-label="Close">
-			<ion-icon name="close-outline"></ion-icon>
-		</button>
-		<div
-			class="oh-modal__dialog-body p-0 pt-2"
-			id="payslipReportModalBody"
-		>
-			<form
-				{% if report %}
-					action="{%url 'payslip-detailed-export' %}"
-				{% else %}
-					action="{%url 'payslip-info-export' %}"
-				{% endif %}
-				method="get"
-				onsubmit="event.stopPropagation();$(this).parents().find('.oh-modal--show').last().toggleClass('oh-modal--show');"
-				id="payslipReportForm"
-			>
-				{% csrf_token %}
+		method="get"
+		onsubmit="event.stopPropagation();$(this).parents().find('.oh-modal--show').last().toggleClass('oh-modal--show');"
+		id="payslipReportForm"
+	>
 				<div id="reportForm">
 					<div class="oh-dropdown__filter-body">
 						{% if not report %}
@@ -248,8 +247,9 @@
 						</div>
 					</div>
 				</div>
-				<div class="oh-dropdown__filter-footer mb-4">
+				<div class="oh-dropdown__filter-footer mb-2">
 					<button
+						type="submit"
 						class="oh-btn oh-btn--secondary oh-btn--small w-100"
 					>
 						{% if report %}
@@ -260,6 +260,4 @@
 					</button>
 				</div>
 			</form>
-		</div>
-	</div>
 </div>

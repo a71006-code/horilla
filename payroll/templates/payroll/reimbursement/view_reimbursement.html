@@ -1,23 +1,9 @@
-{% extends 'index.html' %}
+{% extends 'index.html' %} {% load static i18n %}
+{% block styles %}
+<link rel="stylesheet" href="{% static 'payroll/payroll.css' %}" />
+{% endblock styles %}
 {% block content %}
-{% load static %} {% load i18n %}
 {% include 'payroll/reimbursement/nav.html' %}
-<style>
-    .toggle-highlight {
-        background-color: gold;
-        transition: background-color 0.5s ease;
-    }
-
-    .loan-type {
-        background: #73bbe12b;
-        font-size: 0.8rem;
-        padding: 4px 8px;
-        border-radius: 10px;
-        margin-bottom: 6px;
-        font-weight: 600;
-        color: #357579;
-    }
-</style>
 <div id="reimbursementContainer">
     {% if reimbursement_exists %}
         {% if view == "list" %}
@@ -28,7 +14,7 @@
     {% else %}
         {% include "filter_tags.html" %}
         <div class="oh-empty">
-            <img src="{% static 'images/ui/search.svg' %}" class="oh-404__image" alt="Page not found. 404." />
+            <img src="{% static 'images/ui/search.svg' %}" class="oh-404__image" alt="" />
             <h1 class="oh-empty__title">{% trans "No Records found." %}</h1>
             <p class="oh-empty__subtitle">{% trans "There are currently no reimbursement to consider." %}</p>
         </div>
@@ -38,7 +24,8 @@
 <div class="oh-modal" id="reimbursementModal" role="dialog" aria-hidden="true">
     <div class="oh-modal__dialog" style="max-width: 550px">
         <div class="oh-modal__dialog-header">
-            <button type="button" class="oh-modal__close" aria-label="Close"><ion-icon
+            <h2 class="oh-modal__dialog-title">{% trans "Reimbursement" %}</h2>
+            <button type="button" class="oh-modal__close" aria-label="{% trans 'Close' %}"><ion-icon
                     name="close-outline"></ion-icon></button>
         </div>
 
@@ -49,7 +36,8 @@
 <div class="oh-modal" id="reimbursementAttachementModal" role="dialog" aria-hidden="true">
     <div class="oh-modal__dialog">
         <div class="oh-modal__dialog-header">
-            <button type="button" class="oh-modal__close" aria-label="Close"><ion-icon
+            <h2 class="oh-modal__dialog-title">{% trans "Attachments" %}</h2>
+            <button type="button" class="oh-modal__close" aria-label="{% trans 'Close' %}"><ion-icon
                     name="close-outline"></ion-icon></button>
         </div>
 
@@ -62,28 +50,32 @@
 </div>
 
 <script>
-    function reimbursementConfirm(params, target, approve = false) {
-        event.preventDefault(); event.stopPropagation()
+    function reimbursementConfirm(params, target, approve = false, ev = null) {
+        const activeEvent = ev || window.event;
+        if (activeEvent) {
+            activeEvent.preventDefault();
+            activeEvent.stopPropagation();
+        }
+        const triggerEl = activeEvent ? (activeEvent.currentTarget || activeEvent.target) : null;
         Swal.fire({
             text: params,
             icon: "question",
             showCancelButton: true,
             confirmButtonColor: "#008000",
             cancelButtonColor: "#d33",
-            confirmButtonText: "Confirm",
-            cancelButtonText: "Close",
+            confirmButtonText: "{% trans 'Confirm' %}",
+            cancelButtonText: "{% trans 'Close' %}",
         }).then((result) => {
             if (result.isConfirmed) {
                 if (approve) {
                     $(`${target} [name=amount]`).attr("required", true);
                 }
                 $(target + "Button").click();
-                if (event.target.tagName.toLowerCase() === "form") {
-                    event.target.submit();
-                } else if (event.target.tagName.toLowerCase() === "a") {
-                    window.location.href = event.target.href;
+                if (triggerEl && triggerEl.tagName.toLowerCase() === "form") {
+                    triggerEl.submit();
+                } else if (triggerEl && triggerEl.tagName.toLowerCase() === "a") {
+                    window.location.href = triggerEl.href;
                 }
-            } else {
             }
         });
     }

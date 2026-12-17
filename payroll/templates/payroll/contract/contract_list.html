@@ -1,5 +1,4 @@
-{% load i18n %}
-{% load static %}
+{% load i18n static horillafilters %}
 {% include 'filter_tags.html' %}
 {% if messages %}
 <div class="oh-wrapper">
@@ -31,7 +30,7 @@
       <div class="oh-sticky-table__table">
         <div class="oh-sticky-table__thead">
           <div class="oh-sticky-table__tr">
-            <div class="oh-sticky-table__th" style="width: 10px; @media (max-width: 575.98px) { position: sticky; }">
+            <div class="oh-sticky-table__th" style="width: 42px;">
               <div class="centered-div">
                 <input
                       type="checkbox"
@@ -94,7 +93,7 @@
             <div data-cell-index="4" class="oh-sticky-table__td">
               {{ contract.get_wage_type_display}}
             </div>
-            <div data-cell-index="5" class="oh-sticky-table__td">{{ contract.wage}}</div>
+            <div data-cell-index="5" class="oh-sticky-table__td pr-num">{{ contract.wage|floatformat:2|currency_symbol_position }}</div>
             <div data-cell-index="6" class="oh-sticky-table__td">{{ contract.filing_status}}</div>
             <!-- Future updation
                 <div data-cell-index="6" class="oh-sticky-table__td" onclick="event.stopPropagation();">
@@ -107,14 +106,14 @@
             -->
             {% if perms.payroll.change_contract %}
               <div data-cell-index="7" class="oh-sticky-table__td" onclick="event.stopPropagation();">
-                <select name="status" hx-trigger="change" hx-post="{% url 'update-contract-status' contract.id %}?{{pd}}" hx-target="#payroll-contract-container" hx-vals='{"view":"table"}' class="oh-table__editable-input w-100" >
+                <select name="status" hx-trigger="change" hx-post="{% url 'update-contract-status' contract.id %}?{{pd}}" hx-target="#payroll-contract-container" hx-vals='{"view":"table"}' class="oh-table__editable-input pr-inline-select" >
                   {% for option in contract.CONTRACT_STATUS_CHOICES %}
                   <option value="{{option.0}}"{% if option.0 == contract.contract_status %}selected{% endif %}>{{option.1}}</option>
                   {% endfor %}
                 </select>
               </div>
             {% else %}
-              <div class="oh-sticky-table__td">
+              <div data-cell-index="7" class="oh-sticky-table__td">
                 {{ contract.get_contract_status_display}}
               </div>
             {% endif %}
@@ -132,7 +131,6 @@
                         name="create-outline"
                         role="img"
                         class="md hydrated"
-                        style="color: blue"
                         aria-label="create outline"
                       ></ion-icon>
                     </a>
@@ -209,8 +207,8 @@
   </div>
 {% else %}
   <!-- start of empty page -->
-  <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%;">
-    <img style="width: 190px;height: 190px;" src="{% static 'images/ui/no-results.png' %}" class="oh-404__image mb-4" alt="Page not found. 404."/>
+  <div class="pr-empty-compact">
+    <img style="width: 160px; height: auto;" src="{% static 'images/ui/no-results.png' %}" class="oh-404__image mb-3" alt=""/>
     <h5 class="oh-404__subtitle">{% trans "No search result found!" %}</h5>
   </div>
   <!-- end of empty page -->
@@ -220,7 +218,7 @@
 
 
 <script>
-  $("#Allcontract").click(function (e) {
+  $("#Allcontract").click(function () {
     var is_checked = $(this).is(":checked");
     if (is_checked) {
       $(".all-contract-row").prop("checked", true).closest(".oh-sticky-table__tr")
@@ -228,16 +226,6 @@
     } else {
       $(".all-contract-row").prop("checked", false).closest(".oh-sticky-table__tr")
       .removeClass("highlight-selected");
-    }
-    addingContractIds();
-  });
-  $("#exportContracts").click(function (e) {
-    exportContractRequest();
-  });
-
-  $(".all-contract-row").change(function () {
-    if ($('.all-contract').is(":checked")) {
-      $(".all-contract").prop("checked", false);
     }
     addingContractIds();
   });
@@ -249,21 +237,15 @@
       $("#exportContracts").css("display", "none");
       $("#selectedShow").css("display", "none");
     }
-    tickContractCheckboxes();
-    $("#selectAllContracts").click(function () {
-      selectAllContracts();
-    });
-
-    $("#unselectAllContracts").click(function () {
-      unselectAllContracts();
-    });
-  });
-    // toggle columns //
-    toggleColumns("contract-table","contractCells")
-    localStoragecontractCells = localStorage.getItem("contracts_tab")
-    if (!localStoragecontractCells) {
-      $("#contractCells").find("[type=checkbox]").prop("checked",true)
+    if (typeof tickContractCheckboxes === "function") {
+      tickContractCheckboxes();
     }
-    $("[type=checkbox]").change()
+  });
+  // toggle columns //
+  toggleColumns("contract-table", "contractCells");
+  var localStoragecontractCells = localStorage.getItem("contracts_tab");
+  if (!localStoragecontractCells) {
+    $("#contractCells").find("[type=checkbox]").prop("checked", true);
+  }
+  $("#contractCells [type=checkbox]").change();
 </script>
-<script src="{% static 'payroll/action.js' %}"></script>

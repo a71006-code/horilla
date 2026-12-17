@@ -15,14 +15,14 @@
 </div>
 {% endif %}
 <div class="oh-modal__dialog-header pb-0">
-  <span class="oh-modal__dialog-title" id="addEmployeeObjectiveModalLabel">
-    <h5>{% trans "Filing Status" %}</h5>
-  </span>
+  <h2 class="oh-modal__dialog-title" id="filingStatusEditModalLabel">
+    {% trans "Filing Status" %}
+  </h2>
   <button
     type="button"
     class="oh-modal__close"
     data-dismiss="oh-modal"
-    aria-label="Close"
+    aria-label="{% trans 'Close' %}"
     data-toggle="oh-modal-toggle"
     {% if messages %}
       hx-get="{% url 'filing-status-search' %}"

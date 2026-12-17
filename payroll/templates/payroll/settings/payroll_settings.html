@@ -30,24 +30,24 @@
     <div class="row">
       <div class="col-sm-12 col-md-12 col-lg-3">
         <div class="oh-input-group">
-          <div class="oh-label__info" for="currency_symbol">
-              <label class="oh-label" for="currency_symbol">{% trans "Currency Symbol" %}</label>
+          <div class="oh-label__info">
+              <label class="oh-label" for="id_currency_symbol">{% trans "Currency Symbol" %}</label>
             </div>
-            <input type="text" name="currency_symbol" value="{{currency_form.instance.currency_symbol}}" maxlength="5" class="oh-input w-100" placeholder="Currency Symbol" required="" id="id_currency_symbol">
+            <input type="text" name="currency_symbol" value="{{currency_form.instance.currency_symbol}}" maxlength="5" class="oh-input w-100" placeholder="{% trans 'Currency Symbol' %}" required="" id="id_currency_symbol">
           </div>
       </div>
       <div class="col-sm-12 col-md-12 col-lg-3">
         <div class="oh-input-group">
-          <div class="oh-label__info" for="position">
-            <label class="oh-label" for="position">{% trans "Position" %}</label>
+          <div class="oh-label__info">
+            <label class="oh-label" for="{{ currency_form.position.id_for_label }}">{% trans "Position" %}</label>
           </div>
-          <span class="select2-selection--multiple w-25" >{{ currency_form.position }}</span>
+          {{ currency_form.position }}
         </div>
       </div>
       <div class="col-sm-12 col-md-12 col-lg-3">
         <div class="oh-input-group">
-          <div class="oh-label__info" for="company_id">
-            <label class="oh-label" for="company_id">{% trans "Company" %}</label>
+          <div class="oh-label__info">
+            <label class="oh-label" for="id_company_id">{% trans "Company" %}</label>
           </div>
           <select name="company_id" id="id_company_id" class="oh-select oh-select-2 w-100">
             {% for company in companies %}
@@ -59,7 +59,7 @@
         </div>
       </div>
       {% if perms.payroll.change_payrollsettings %}
-        <div  class="d-flex align-items-end col-sm-12 col-md-12 col-lg-3">
+        <div class="d-flex align-items-end col-sm-12 col-md-12 col-lg-3">
           <button type="submit" class="oh-btn oh-btn--secondary mt-2 mr-0 oh-btn--w-100-resp">{% trans 'Save Changes' %}</button>
         </div>
       {% endif %}

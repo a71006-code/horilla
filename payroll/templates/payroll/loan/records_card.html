@@ -1,25 +1,24 @@
-{% load i18n %} {% load static %}{% include "filter_tags.html" %}
+{% load i18n %} {% load static %} {% include "filter_tags.html" %}
 <div class="oh-tabs oh-wrapper">
     <ul class="oh-tabs__tablist">
-        <li class="oh-tabs__tab" data-target="#reimbursement_tab">
+        <li class="oh-tabs__tab" data-target="#loan_tab">
             {% trans "Loan" %}
         </li>
-        <!-- normal user can't view all objective  -->
-        <li class="oh-tabs__tab" data-target="#leave_encashment_tab">
+        <li class="oh-tabs__tab" data-target="#adv_salary_tab">
             {% trans "Advanced Salary" %}
         </li>
-        <li class="oh-tabs__tab" data-target="#bonus_encashment_tab">
+        <li class="oh-tabs__tab" data-target="#fine_tab">
             {% trans "Fine" %}
         </li>
     </ul>
     <div>
         <div class="oh-tabs__contents">
-            <!-- Loan-->
-            <div class="oh-tabs__content" id="reimbursement_tab">
+            <!-- Loan -->
+            <div class="oh-tabs__content" id="loan_tab">
                 {% if loan %}
-                    <div class="oh-wrapper oh-faq-cards" >
+                    <div class="oh-wrapper oh-faq-cards">
                         {% for record in loan %}
-                            <div class="oh-faq-card" >
+                            <div class="oh-faq-card">
                             <div class="d-flex justify-content-between">
                                 <div class="loan-type">{{ record.get_type_display }}</div>
                                 <div>
@@ -27,26 +26,24 @@
                                         <a class="mr-2" hx-get="{% url 'create-loan' %}?instance_id={{ record.id }}" hx-target="#objectCreateModalTarget" data-toggle="oh-modal-toggle" data-target="#objectCreateModal" title='{% trans "Edit" %}'><ion-icon class="text-dark" name="create-outline"></ion-icon></a>
                                     {% endif %}
                                     {% if perms.payroll.delete_loanaccount %}
-                                        <a href="{% url 'delete-loan' %}?ids={{ record.id }}" onclick="return confirm('Do you want to delete this record?')" title='{% trans "Delete" %}'><ion-icon class="text-danger" name="trash-outline"></ion-icon></a>
+                                        <a href="{% url 'delete-loan' %}?ids={{ record.id }}" onclick="return confirm('{% trans 'Do you want to delete this record?' %}')" title='{% trans "Delete" %}'><ion-icon class="text-danger" name="trash-outline"></ion-icon></a>
                                     {% endif %}
                                 </div>
                             </div>
                             <div class="oh-timeoff-modal__profile-content">
                                 <div class="oh-profile mb-2">
                                 <div class="oh-profile__avatar">
-                                    <img src="{{ record.employee_id.get_avatar }}" class="oh-profile__image me-2" alt="Mary Magdalene" />
+                                    <img src="{{ record.employee_id.get_avatar }}" class="oh-profile__image me-2" alt="{{ record.employee_id }}" />
                                 </div>
                                 <div class="oh-timeoff-modal__profile-info">
                                     <span class="oh-timeoff-modal__user m-0 fw-bold">{{ record.employee_id }}</span>
-                                    <span class="oh-timeoff-modal__user m-0" style="font-size: 12px; color: #4d4a4a">{{ record.employee_id.get_department }} /{{ record.employee_id.get_job_position }}</span>
-                                    <span class="oh-timeoff-modal__user m-0" style="font-size: 12px; color: #4d4a4a">{{ record.provided_date }}</span>
+                                    <span class="oh-timeoff-modal__user m-0" style="font-size: 0.75rem; color: var(--pr-text-muted);">{{ record.employee_id.get_department }} / {{ record.employee_id.get_job_position }}</span>
+                                    <span class="oh-timeoff-modal__user m-0" style="font-size: 0.75rem; color: var(--pr-text-muted);">{{ record.provided_date }}</span>
                                 </div>
                                 </div>
                             </div>
                             <h3 class="oh-faq-card__title">{{ record.title }}</h3>
-                            <div class="oh-recuritment__progress-bar">
-                                <div class="oh-progress-bar__state" role="progressbar" aria-valuemax="100" style="width:{{ record.installment_ratio }}%"></div>
-                            </div>
+                            <progress class="pr-progress" max="100" value="{{ record.installment_ratio|default:0 }}" aria-label="{% trans 'Installment progress' %}"></progress>
                             <p class="oh-faq-card__desc">{{ record.description }}.</p>
                             <a hx-get="{% url 'view-installments' %}?loan_id={{ record.id }}&instances_ids={{loan_ids}}" hx-target="#objectDetailsModalTarget" data-target="#objectDetailsModal" data-toggle="oh-modal-toggle" class="oh-btn oh-btn--secondary oh-btn--block">{% trans 'Installments' %}</a>
                             </div>
@@ -54,13 +51,13 @@
                     </div>
                     <div class="oh-wrapper w-100">
                         <div class="oh-pagination">
-                        <span class="oh-pagination__page" data-toggle="modal" data-target="#addEmployeeModal">{% trans 'Page' %} {{ loan.number }} {% trans 'of' %} {{ loan.paginator.num_pages }}.</span>
+                        <span class="oh-pagination__page">{% trans 'Page' %} {{ loan.number }} {% trans 'of' %} {{ loan.paginator.num_pages }}.</span>
 
                         <nav class="oh-pagination__nav">
                             <div class="oh-pagination__input-container me-3">
                             <span class="oh-pagination__label me-1">{% trans 'Page' %}</span>
 
-                            <input type="number" name="page" class="oh-pagination__input" value="{{ loan.number }}" hx-get="{% url 'search-loan' %}?{{ pd }}" hx-target="#loanContainer" min="1" />
+                            <input type="number" name="lpage" class="oh-pagination__input" value="{{ loan.number }}" hx-get="{% url 'search-loan' %}?{{ pd }}" hx-target="#loanContainer" min="1" />
                             <span class="oh-pagination__label">{% trans 'of' %} {{ loan.paginator.num_pages }}</span>
                             </div>
 
@@ -87,11 +84,12 @@
                     </div>
                 {% else %}
                     <!-- start of empty page -->
-                    <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%;" >
+                    <div class="pr-empty-compact">
                         <img
-                        style="width: 150px; height: 150px"
+                        style="width: 150px; height: auto;"
                         src="{% static 'images/ui/no-results.png' %}"
-                        class="oh-404__image mb-4"
+                        class="oh-404__image mb-3"
+                        alt=""
                         />
                         <h5 class="oh-404__subtitle">
                         {% trans "No search result found!" %}
@@ -100,12 +98,12 @@
                     <!-- end of empty page -->
                 {% endif %}
             </div>
-            <!--  Advanced Salary -->
-            <div class="oh-tabs__content" id="leave_encashment_tab">
+            <!-- Advanced Salary -->
+            <div class="oh-tabs__content" id="adv_salary_tab">
                 {% if adv_salary %}
-                    <div class="oh-wrapper oh-faq-cards" >
+                    <div class="oh-wrapper oh-faq-cards">
                         {% for record in adv_salary %}
-                            <div class="oh-faq-card" >
+                            <div class="oh-faq-card">
                             <div class="d-flex justify-content-between">
                                 <div class="loan-type">{{ record.get_type_display }}</div>
                                 <div>
@@ -113,26 +111,24 @@
                                         <a class="mr-2" hx-get="{% url 'create-loan' %}?instance_id={{ record.id }}" hx-target="#objectCreateModalTarget" data-toggle="oh-modal-toggle" data-target="#objectCreateModal" title='{% trans "Edit" %}'><ion-icon class="text-dark" name="create-outline"></ion-icon></a>
                                     {% endif %}
                                     {% if perms.payroll.delete_loanaccount %}
-                                        <a href="{% url 'delete-loan' %}?ids={{ record.id }}" onclick="return confirm('Do you want to delete this record?')" title='{% trans "Delete" %}'><ion-icon class="text-danger" name="trash-outline"></ion-icon></a>
+                                        <a href="{% url 'delete-loan' %}?ids={{ record.id }}" onclick="return confirm('{% trans 'Do you want to delete this record?' %}')" title='{% trans "Delete" %}'><ion-icon class="text-danger" name="trash-outline"></ion-icon></a>
                                     {% endif %}
                                 </div>
                             </div>
                             <div class="oh-timeoff-modal__profile-content">
                                 <div class="oh-profile mb-2">
                                 <div class="oh-profile__avatar">
-                                    <img src="{{ record.employee_id.get_avatar }}" class="oh-profile__image me-2" alt="Mary Magdalene" />
+                                    <img src="{{ record.employee_id.get_avatar }}" class="oh-profile__image me-2" alt="{{ record.employee_id }}" />
                                 </div>
                                 <div class="oh-timeoff-modal__profile-info">
                                     <span class="oh-timeoff-modal__user m-0 fw-bold">{{ record.employee_id }}</span>
-                                    <span class="oh-timeoff-modal__user m-0" style="font-size: 12px; color: #4d4a4a">{{ record.employee_id.get_department }} /{{ record.employee_id.get_job_position }}</span>
-                                    <span class="oh-timeoff-modal__user m-0" style="font-size: 12px; color: #4d4a4a">{{ record.provided_date }}</span>
+                                    <span class="oh-timeoff-modal__user m-0" style="font-size: 0.75rem; color: var(--pr-text-muted);">{{ record.employee_id.get_department }} / {{ record.employee_id.get_job_position }}</span>
+                                    <span class="oh-timeoff-modal__user m-0" style="font-size: 0.75rem; color: var(--pr-text-muted);">{{ record.provided_date }}</span>
                                 </div>
                                 </div>
                             </div>
                             <h3 class="oh-faq-card__title">{{ record.title }}</h3>
-                            <div class="oh-recuritment__progress-bar">
-                                <div class="oh-progress-bar__state" role="progressbar" aria-valuemax="100" style="width:{{ record.installment_ratio }}%"></div>
-                            </div>
+                            <progress class="pr-progress" max="100" value="{{ record.installment_ratio|default:0 }}" aria-label="{% trans 'Installment progress' %}"></progress>
                             <p class="oh-faq-card__desc">{{ record.description }}.</p>
                             <a hx-get="{% url 'view-installments' %}?loan_id={{ record.id }}&instances_ids={{adv_salary_ids}}" hx-target="#objectDetailsModalTarget" data-target="#objectDetailsModal" data-toggle="oh-modal-toggle" class="oh-btn oh-btn--secondary oh-btn--block">{% trans 'Installments' %}</a>
                             </div>
@@ -140,13 +136,13 @@
                     </div>
                     <div class="oh-wrapper w-100">
                         <div class="oh-pagination">
-                        <span class="oh-pagination__page" data-toggle="modal" data-target="#addEmployeeModal">{% trans 'Page' %} {{ adv_salary.number }} {% trans 'of' %} {{ adv_salary.paginator.num_pages }}.</span>
+                        <span class="oh-pagination__page">{% trans 'Page' %} {{ adv_salary.number }} {% trans 'of' %} {{ adv_salary.paginator.num_pages }}.</span>
 
                         <nav class="oh-pagination__nav">
                             <div class="oh-pagination__input-container me-3">
                             <span class="oh-pagination__label me-1">{% trans 'Page' %}</span>
 
-                            <input type="number" name="page" class="oh-pagination__input" value="{{ adv_salary.number }}" hx-get="{% url 'search-loan' %}?{{ pd }}" hx-target="#loanContainer" min="1" />
+                            <input type="number" name="apage" class="oh-pagination__input" value="{{ adv_salary.number }}" hx-get="{% url 'search-loan' %}?{{ pd }}" hx-target="#loanContainer" min="1" />
                             <span class="oh-pagination__label">{% trans 'of' %} {{ adv_salary.paginator.num_pages }}</span>
                             </div>
 
@@ -172,26 +168,27 @@
                         </div>
                     </div>
                 {% else %}
-                        <!-- start of empty page -->
-                        <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%;" >
-                            <img
-                            style="width: 150px; height: 150px"
-                            src="{% static 'images/ui/no-results.png' %}"
-                            class="oh-404__image mb-4"
-                            />
-                            <h5 class="oh-404__subtitle">
-                            {% trans "No search result found!" %}
-                            </h5>
-                        </div>
-                        <!-- end of empty page -->
+                    <!-- start of empty page -->
+                    <div class="pr-empty-compact">
+                        <img
+                        style="width: 150px; height: auto;"
+                        src="{% static 'images/ui/no-results.png' %}"
+                        class="oh-404__image mb-3"
+                        alt=""
+                        />
+                        <h5 class="oh-404__subtitle">
+                        {% trans "No search result found!" %}
+                        </h5>
+                    </div>
+                    <!-- end of empty page -->
                 {% endif %}
             </div>
-            <!-- Penalty / Fine Tab-->
-            <div class="oh-tabs__content" id="bonus_encashment_tab">
+            <!-- Penalty / Fine Tab -->
+            <div class="oh-tabs__content" id="fine_tab">
                 {% if fine %}
-                    <div class="oh-wrapper oh-faq-cards" >
+                    <div class="oh-wrapper oh-faq-cards">
                         {% for record in fine %}
-                            <div class="oh-faq-card" >
+                            <div class="oh-faq-card">
                             <div class="d-flex justify-content-between">
                                 <div class="loan-type">{{ record.get_type_display }}</div>
                                 <div>
@@ -199,26 +196,24 @@
                                     <a class="mr-2" hx-get="{% url 'create-loan' %}?instance_id={{ record.id }}" hx-target="#objectCreateModalTarget" data-toggle="oh-modal-toggle" data-target="#objectCreateModal" title='{% trans "Edit" %}'><ion-icon class="text-dark" name="create-outline"></ion-icon></a>
                                 {% endif %}
                                 {% if perms.payroll.delete_loanaccount %}
-                                    <a href="{% url 'delete-loan' %}?ids={{ record.id }}" onclick="return confirm('Do you want to delete this record?')" title='{% trans "Delete" %}'><ion-icon class="text-danger" name="trash-outline"></ion-icon></a>
+                                    <a href="{% url 'delete-loan' %}?ids={{ record.id }}" onclick="return confirm('{% trans 'Do you want to delete this record?' %}')" title='{% trans "Delete" %}'><ion-icon class="text-danger" name="trash-outline"></ion-icon></a>
                                 {% endif %}
                                 </div>
                             </div>
                             <div class="oh-timeoff-modal__profile-content">
                                 <div class="oh-profile mb-2">
                                 <div class="oh-profile__avatar">
-                                    <img src="{{ record.employee_id.get_avatar }}" class="oh-profile__image me-2" alt="Mary Magdalene" />
+                                    <img src="{{ record.employee_id.get_avatar }}" class="oh-profile__image me-2" alt="{{ record.employee_id }}" />
                                 </div>
                                 <div class="oh-timeoff-modal__profile-info">
                                     <span class="oh-timeoff-modal__user m-0 fw-bold">{{ record.employee_id }}</span>
-                                    <span class="oh-timeoff-modal__user m-0" style="font-size: 12px; color: #4d4a4a">{{ record.employee_id.get_department }} /{{ record.employee_id.get_job_position }}</span>
-                                    <span class="oh-timeoff-modal__user m-0" style="font-size: 12px; color: #4d4a4a">{{ record.provided_date }}</span>
+                                    <span class="oh-timeoff-modal__user m-0" style="font-size: 0.75rem; color: var(--pr-text-muted);">{{ record.employee_id.get_department }} / {{ record.employee_id.get_job_position }}</span>
+                                    <span class="oh-timeoff-modal__user m-0" style="font-size: 0.75rem; color: var(--pr-text-muted);">{{ record.provided_date }}</span>
                                 </div>
                                 </div>
                             </div>
                             <h3 class="oh-faq-card__title">{{ record.title }}</h3>
-                            <div class="oh-recuritment__progress-bar">
-                                <div class="oh-progress-bar__state" role="progressbar" aria-valuemax="100" style="width:{{ record.installment_ratio }}%"></div>
-                            </div>
+                            <progress class="pr-progress" max="100" value="{{ record.installment_ratio|default:0 }}" aria-label="{% trans 'Installment progress' %}"></progress>
                             <p class="oh-faq-card__desc">{{ record.description }}.</p>
                             <a hx-get="{% url 'view-installments' %}?loan_id={{ record.id }}&instances_ids={{fine_ids}}" hx-target="#objectDetailsModalTarget" data-target="#objectDetailsModal" data-toggle="oh-modal-toggle" class="oh-btn oh-btn--secondary oh-btn--block">{% trans 'Installments' %}</a>
                             </div>
@@ -226,13 +221,13 @@
                     </div>
                     <div class="oh-wrapper w-100">
                         <div class="oh-pagination">
-                        <span class="oh-pagination__page" data-toggle="modal" data-target="#addEmployeeModal">{% trans 'Page' %} {{ fine.number }} {% trans 'of' %} {{ fine.paginator.num_pages }}.</span>
+                        <span class="oh-pagination__page">{% trans 'Page' %} {{ fine.number }} {% trans 'of' %} {{ fine.paginator.num_pages }}.</span>
 
                         <nav class="oh-pagination__nav">
                             <div class="oh-pagination__input-container me-3">
                             <span class="oh-pagination__label me-1">{% trans 'Page' %}</span>
 
-                            <input type="number" name="page" class="oh-pagination__input" value="{{ fine.number }}" hx-get="{% url 'search-loan' %}?{{ pd }}" hx-target="#loanContainer" min="1" />
+                            <input type="number" name="fpage" class="oh-pagination__input" value="{{ fine.number }}" hx-get="{% url 'search-loan' %}?{{ pd }}" hx-target="#loanContainer" min="1" />
                             <span class="oh-pagination__label">{% trans 'of' %} {{ fine.paginator.num_pages }}</span>
                             </div>
 
@@ -259,11 +254,12 @@
                     </div>
                 {% else %}
                     <!-- start of empty page -->
-                    <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%;" >
+                    <div class="pr-empty-compact">
                         <img
-                        style="width: 150px; height: 150px"
+                        style="width: 150px; height: auto;"
                         src="{% static 'images/ui/no-results.png' %}"
-                        class="oh-404__image mb-4"
+                        class="oh-404__image mb-3"
+                        alt=""
                         />
                         <h5 class="oh-404__subtitle">
                         {% trans "No search result found!" %}
@@ -276,52 +272,23 @@
     </div>
 
     <script>
-        function reimbursementConfirm(params, target, approve = false) {
-            Swal.fire({
-                text: params,
-                icon: "question",
-                showCancelButton: true,
-                confirmButtonColor: "#008000",
-                cancelButtonColor: "#d33",
-                confirmButtonText: "Confirm",
-                cancelButtonText: "Close",
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    if (approve) {
-                        $(`${target} [name=amount]`).attr("required", true);
-                    }
-                    $(target + "Button").click();
-                    if (event.target.tagName.toLowerCase() === "form") {
-                        event.target.submit();
-                    } else if (event.target.tagName.toLowerCase() === "a") {
-                        window.location.href = event.target.href;
-                    }
-                } else {
-                }
-            });
-        }
         $(document).ready(function () {
-            var activeTab = localStorage.getItem("activeTabReimbursment");
-            if (activeTab != null) {
-                var tab = $(`[data-target="${activeTab}"]`);
-                var tabContent = $(activeTab);
-                $(tab).addClass( "oh-tabs__tab--active");
-                $(tabContent).addClass( "oh-tabs__content--active");
+            var activeTab = localStorage.getItem("activeTabLoan");
+            if (activeTab && $(activeTab).length) {
+                $(`[data-target="${activeTab}"]`).addClass("oh-tabs__tab--active");
+                $(activeTab).addClass("oh-tabs__content--active");
             } else {
-                $('[data-target="#reimbursement_tab"]').attr(
-                    "class",
-                    "oh-tabs__tab oh-tabs__tab--active"
-                );
-                $("#reimbursement_tab").attr("class", "oh-tabs__content oh-tabs__content--active");
+                $('[data-target="#loan_tab"]').addClass("oh-tabs__tab--active");
+                $("#loan_tab").addClass("oh-tabs__content--active");
             }
 
-            $(".oh-tabs__tab").click(function (e) {
+            $(".oh-tabs__tab").click(function () {
                 var activeTab = $(this).attr("data-target");
-                $(".oh-tabs__content--active").toggleClass('oh-tabs__content--active');
-                $(".oh-tabs__tab--active").toggleClass('oh-tabs__tab--active');
-                $(`[data-target="${activeTab}"]`).toggleClass("oh-tabs__tab--active");
-                $(activeTab).toggleClass("oh-tabs__content--active");
-                localStorage.setItem("activeTabReimbursment", activeTab);
+                $(".oh-tabs__content--active").removeClass("oh-tabs__content--active");
+                $(".oh-tabs__tab--active").removeClass("oh-tabs__tab--active");
+                $(`[data-target="${activeTab}"]`).addClass("oh-tabs__tab--active");
+                $(activeTab).addClass("oh-tabs__content--active");
+                localStorage.setItem("activeTabLoan", activeTab);
             });
         });
     </script>

@@ -63,12 +63,12 @@
                     {% endif %}
                 </div>
             </div>
+            <div class="oh-sticky-table__tbody ui-sortable">
             {% for allowance in allowances %}
-            <div class="oh-sticky-table__tbody ui-sortable" draggable="true" data-toggle="oh-modal-toggle"
-                data-target="#objectDetailsModal"
-                hx-get="{% url 'single-allowance-view' allowance.id %}?instances_ids={{allowance_ids}}"
-                hx-target="#objectDetailsModalTarget">
-                <div class="oh-sticky-table__tr ui-sortable-handle">
+                <div class="oh-sticky-table__tr ui-sortable-handle" draggable="true" data-toggle="oh-modal-toggle"
+                    data-target="#objectDetailsModal"
+                    hx-get="{% url 'single-allowance-view' allowance.id %}?{{pd}}&view=list&instances_ids={{allowance_ids}}"
+                    hx-target="#objectDetailsModalTarget">
                     <div class="oh-sticky-table__sd">{{allowance.title}}</div>
                     <div data-cell-index="1" class="oh-sticky-table__td">
                         {% for employee in allowance.specific_employees.all %} {{employee}}<br />
@@ -91,16 +91,16 @@
                     <div data-cell-index="6" class="oh-sticky-table__td">
                         {{allowance.is_fixed|yes_no}}
                     </div>
-                    <div data-cell-index="7" class="oh-sticky-table__td">
-                        {% if allowance.amount %}{{allowance.amount}}{% endif %}
+                    <div data-cell-index="7" class="oh-sticky-table__td pr-num">
+                        {% if allowance.amount %}{{allowance.amount|floatformat:2|currency_symbol_position}}{% endif %}
                     </div>
                     <div data-cell-index="8" class="oh-sticky-table__td">
                         {% if allowance.get_based_on_display%}
                         {{allowance.get_based_on_display}}
                         {% endif %}
                     </div>
-                    <div data-cell-index="9" class="oh-sticky-table__td ">
-                        {% if allowance.rate %}{{allowance.rate}}{% endif %}
+                    <div data-cell-index="9" class="oh-sticky-table__td pr-num">
+                        {% if allowance.rate %}{{allowance.rate}}%{% endif %}
                     </div>
                     {% if perms.payroll.change_allowance or perms.payroll.delete_allowance %}
                         <div class="oh-sticky-table__td oh-sticky-table__right">
@@ -108,7 +108,7 @@
                                 {% if perms.payroll.change_allowance %}
                                     <a onclick="event.stopPropagation();" class="oh-btn oh-btn--light-bkg w-100"
                                         href="{% url 'update-allowance' allowance.id %}" title='{% trans "Update" %}'>
-                                        <ion-icon name="create-outline" role="img" class="md hydrated" style="color: blue"
+                                        <ion-icon name="create-outline" role="img" class="md hydrated"
                                             aria-label="create outline"></ion-icon>
                                     </a>
                                 {% endif %}
@@ -126,8 +126,8 @@
                         </div>
                     {% endif %}
                 </div>
-            </div>
             {% endfor %}
+            </div>
         </div>
     </div>
     <!-- end of sticky table -->
@@ -192,10 +192,10 @@
 <script>
     // toggle columns //
     toggleColumns("allowance-column-table", "allowanceCells")
-    localStorageallowanceCells = localStorage.getItem("allowance_column_tab")
+    var localStorageallowanceCells = localStorage.getItem("allowance_column_tab")
     if (!localStorageallowanceCells) {
         $("#allowanceCells").find("[type=checkbox]").prop("checked", true)
     }
-    $("[type=checkbox]").change()
+    $("#allowanceCells [type=checkbox]").change()
 
 </script>

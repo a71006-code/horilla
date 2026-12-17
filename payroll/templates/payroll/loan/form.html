@@ -1,4 +1,8 @@
+{% load i18n %}
 <div class="oh-modal__dialog-header">
+    <h2 class="oh-modal__dialog-title" id="loanFormModalLabel">
+        {% if instance_id %}{% trans "Update Loan / Advanced Salary" %}{% else %}{% trans "Create Loan / Advanced Salary" %}{% endif %}
+    </h2>
     <button type="button" class="oh-modal__close" aria-label="Close"><ion-icon name="close-outline"></ion-icon></button>
 </div>
 <div class="oh-modal__dialog-body" id="loanModalBody">

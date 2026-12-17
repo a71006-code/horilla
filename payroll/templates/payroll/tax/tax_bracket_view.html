@@ -14,49 +14,44 @@
                 <div class="oh-sticky-table__th">{% trans "Min. Income" %}</div>
                 <div class="oh-sticky-table__th">{% trans "Max. Income" %}</div>
 
-                {% if perms.payroll.change_taxbracket %}
-                    <div class="oh-sticky-table__th"></div>
-                {% endif %}
-                {% if perms.payroll.delete_taxbracket %}
-                    <div class="oh-sticky-table__th"></div>
+                {% if perms.payroll.change_taxbracket or perms.payroll.delete_taxbracket %}
+                    <div class="oh-sticky-table__th pr-actions-col">{% trans "Actions" %}</div>
                 {% endif %}
             </div>
         </div>
         <div class="oh-sticky-table__tbody">
             {% for tax_bracket in tax_brackets %}
-                <div class="oh-sticky-table__tr" draggable="true">
-                    <div class="oh-sticky-table__td">
+                <div class="oh-sticky-table__tr">
+                    <div class="oh-sticky-table__td pr-num">
                         {{ tax_bracket.tax_rate|stringformat:".2f" }}%
                     </div>
-                    <div class="oh-sticky-table__td">
+                    <div class="oh-sticky-table__td pr-num">
                         {{ tax_bracket.min_income|stringformat:".2f"|currency_symbol_position }}
                     </div>
-                    <div class="oh-sticky-table__td">
+                    <div class="oh-sticky-table__td pr-num">
                         {{ tax_bracket.get_display_max_income|stringformat:".2f"|currency_symbol_position }}
                     </div>
-                    {% if perms.payroll.change_taxbracket %}
-                        <div class="oh-sticky-table__td">
+                    {% if perms.payroll.change_taxbracket or perms.payroll.delete_taxbracket %}
+                        <div class="oh-sticky-table__td pr-actions-col">
                             <div class="oh-btn-group">
-                                <a class="oh-btn oh-btn--light-bkg w-100" data-toggle="oh-modal-toggle"
-                                    data-target="#objectUpdateModal"
-                                    hx-get="{% url 'tax-bracket-update' tax_bracket_id=tax_bracket.id %}"
-                                    hx-target="#objectUpdateModalTarget" title="{% trans 'Update' %}">
-                                    <ion-icon name="create-outline" role="img" class="md hydrated"
-                                        aria-label="create outline"></ion-icon>
-                                </a>
-                            </div>
-                        </div>
-                    {% endif %}
-                    {% if perms.payroll.delete_taxbracket %}
-                        <div class="oh-sticky-table__td">
-                            <div class="oh-btn-group">
-                                <button class="oh-btn oh-btn--danger-outline w-100" title="{% trans 'Delete' %}"
-                                    hx-confirm="{% trans 'Are you sure to delete this Tax bracket ?' %}"
-                                    hx-post="{% url 'tax-bracket-delete' tax_bracket_id=tax_bracket.id%}"
-                                    hx-target="#taxbracketList{{tax_bracket.filing_status_id.id}}">
-                                    <ion-icon name="trash-outline" role="img" class="md hydrated"
-                                        aria-label="trash outline"></ion-icon>
-                                </button>
+                                {% if perms.payroll.change_taxbracket %}
+                                    <a class="oh-btn oh-btn--light-bkg w-100" data-toggle="oh-modal-toggle"
+                                        data-target="#objectUpdateModal"
+                                        hx-get="{% url 'tax-bracket-update' tax_bracket_id=tax_bracket.id %}"
+                                        hx-target="#objectUpdateModalTarget" title="{% trans 'Update' %}" aria-label="{% trans 'Update' %}">
+                                        <ion-icon name="create-outline" role="img" class="md hydrated"
+                                            aria-label="create outline"></ion-icon>
+                                    </a>
+                                {% endif %}
+                                {% if perms.payroll.delete_taxbracket %}
+                                    <button type="button" class="oh-btn oh-btn--danger-outline w-100" title="{% trans 'Delete' %}" aria-label="{% trans 'Delete' %}"
+                                        hx-confirm="{% trans 'Are you sure to delete this Tax bracket ?' %}"
+                                        hx-post="{% url 'tax-bracket-delete' tax_bracket_id=tax_bracket.id%}"
+                                        hx-target="#taxbracketList{{tax_bracket.filing_status_id.id}}">
+                                        <ion-icon name="trash-outline" role="img" class="md hydrated"
+                                            aria-label="trash outline"></ion-icon>
+                                    </button>
+                                {% endif %}
                             </div>
                         </div>
                     {% endif %}
@@ -104,8 +99,9 @@
         }, 500);
     };
 
-    window.onmessage = function (e) {
-        if (e.data && e.data.language) {
+    window.addEventListener("message", function (e) {
+        if (e.source !== iFrame.contentWindow) return;
+        if (e.data && e.data.language && e.data.files && e.data.files[0]) {
             var code = e.data.files[0].content;
 
             if (code !== latestCode) {
@@ -115,7 +111,7 @@
                 }
             }
         }
-    };
+    });
 
     saveBtn.addEventListener("click", function () {
         $.ajax({

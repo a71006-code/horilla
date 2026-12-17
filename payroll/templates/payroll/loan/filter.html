@@ -1,7 +1,7 @@
 {% load i18n %}
 <div class="oh-main__titlebar-button-container">
   <div class="oh-dropdown" x-data="{open: false}">
-    <button class="oh-btn ml-2" @click="open = !open">
+    <button type="button" class="oh-btn ml-2" @click="open = !open">
       <ion-icon name="filter" class="mr-1"></ion-icon>{% trans "Filter" %}
     </button>
     <div
@@ -16,33 +16,33 @@
             <div class="row">
               <div class="col-sm-12 col-md-12 col-lg-6">
                 <div class="oh-input-group">
-                  <label class="oh-label">{% trans "Employee" %}</label>
+                  <label class="oh-label" for="{{f.form.employee_id.id_for_label}}">{% trans "Employee" %}</label>
                   {{f.form.employee_id}}
                 </div>
                 <div class="oh-input-group">
-                  <label class="oh-label">{% trans "Provided date" %}</label>
+                  <label class="oh-label" for="{{f.form.provided_date.id_for_label}}">{% trans "Provided date" %}</label>
                   {{f.form.provided_date}}
                 </div>
                 <div class="oh-input-group">
-                  <label class="oh-label">{% trans "Type" %}</label>
+                  <label class="oh-label" for="{{f.form.type.id_for_label}}">{% trans "Type" %}</label>
                   {{f.form.type}}
                 </div>
                 <div class="oh-input-group">
-                  <label class="oh-label">{% trans "Reporting manager" %}</label>
+                  <label class="oh-label" for="{{f.form.employee_id__employee_work_info__reporting_manager_id.id_for_label}}">{% trans "Reporting manager" %}</label>
                   {{f.form.employee_id__employee_work_info__reporting_manager_id}}
                 </div>
               </div>
               <div class="col-sm-12 col-md-12 col-lg-6">
                 <div class="oh-input-group">
-                  <label class="oh-label">{% trans "Department" %}</label>
+                  <label class="oh-label" for="{{f.form.employee_id__employee_work_info__department_id.id_for_label}}">{% trans "Department" %}</label>
                   {{f.form.employee_id__employee_work_info__department_id}}
                 </div>
                 <div class="oh-input-group">
-                  <label class="oh-label">{% trans "Is settled" %}</label>
+                  <label class="oh-label" for="{{f.form.settled.id_for_label}}">{% trans "Is settled" %}</label>
                   {{f.form.settled}}
                 </div>
                 <div class="oh-input-group">
-                  <label class="oh-label">{% trans "Job position" %}</label>
+                  <label class="oh-label" for="{{f.form.employee_id__employee_work_info__job_position_id.id_for_label}}">{% trans "Job position" %}</label>
                   {{f.form.employee_id__employee_work_info__job_position_id}}
                 </div>
               </div>
@@ -51,9 +51,8 @@
         </div>
       </div>
       <div class="oh-dropdown__filter-footer">
-        <button class="oh-btn oh-btn--secondary oh-btn--small w-100 filterButton">{% trans "Filter" %}</button>
+        <button type="submit" class="oh-btn oh-btn--secondary oh-btn--small w-100 filterButton">{% trans "Filter" %}</button>
       </div>
     </div>
   </div>
-
 </div>

@@ -80,12 +80,12 @@
                         {% endif %}
                     </div>
                 </div>
+                <div class="oh-sticky-table__tbody ui-sortable">
                 {% for deduction in deductions %}
-                    <div class="oh-sticky-table__tbody ui-sortable" draggable="true" data-toggle="oh-modal-toggle"
-                        data-target="#objectDetailsModal"
-                        hx-get="{% url 'single-deduction-view' deduction.id %}?{{pd}}&instances_ids={{deduction_ids}}"
-                        hx-target="#objectDetailsModalTarget">
-                        <div class="oh-sticky-table__tr ui-sortable-handle">
+                        <div class="oh-sticky-table__tr ui-sortable-handle" draggable="true" data-toggle="oh-modal-toggle"
+                            data-target="#objectDetailsModal"
+                            hx-get="{% url 'single-deduction-view' deduction.id %}?{{pd}}&instances_ids={{deduction_ids}}"
+                            hx-target="#objectDetailsModalTarget">
                             <div class="oh-sticky-table__sd">{{deduction.title}}</div>
                             <div data-cell-index="1" class="oh-sticky-table__td">
                                 {% for employee in deduction.specific_employees.all%}
@@ -111,9 +111,9 @@
                             <div data-cell-index="6" class="oh-sticky-table__td">
                                 {{deduction.is_fixed|yes_no}}
                             </div>
-                            <div data-cell-index="7" class="oh-sticky-table__td">
+                            <div data-cell-index="7" class="oh-sticky-table__td pr-num">
                                 {% if deduction.amount %}
-                                {{deduction.amount}}
+                                {{deduction.amount|floatformat:2|currency_symbol_position}}
                                 {% endif %}
                             </div>
                             <div data-cell-index="8" class="oh-sticky-table__td">
@@ -121,9 +121,9 @@
                                 {{deduction.get_based_on_display}}
                                 {% endif%}
                             </div>
-                            <div data-cell-index="9" class="oh-sticky-table__td">
+                            <div data-cell-index="9" class="oh-sticky-table__td pr-num">
                                 {% if deduction.based_on %}
-                                {{deduction.rate}}
+                                {{deduction.rate}}%
                                 {% endif %}
                             </div>
                             {% if perms.payroll.change_deduction or perms.payroll.delete_deduction %}
@@ -132,7 +132,7 @@
                                         {% if perms.payroll.change_deduction %}
                                             <a onclick="event.stopPropagation();" class="oh-btn oh-btn--light-bkg w-100"
                                                 href="{% url 'update-deduction' deduction.id %}" title='{% trans "Update" %}'>
-                                                <ion-icon name="create-outline" role="img" class="md hydrated" style="color: blue"
+                                                <ion-icon name="create-outline" role="img" class="md hydrated"
                                                     aria-label="create outline"></ion-icon>
                                             </a>
                                         {% endif %}
@@ -150,8 +150,8 @@
                                 </div>
                             {% endif %}
                         </div>
-                    </div>
                 {% endfor %}
+                </div>
             </div>
         </div>
         <!-- end of sticky table -->
@@ -172,8 +172,7 @@
                     {% if deductions.has_previous %}
                     <li class="oh-pagination__item oh-pagination__item--wide">
                         <a hx-target='#payroll-deduction-container'
-                            hx-get="{% url 'filter-deduction' %}?{{pd}}&view=list&page=1" class="oh-pagination__link">{%
-                            trans "First" %}</a>
+                            hx-get="{% url 'filter-deduction' %}?{{pd}}&view=list&page=1" class="oh-pagination__link">{% trans "First" %}</a>
                     </li>
                     <li class="oh-pagination__item oh-pagination__item--wide">
                         <a hx-target='#payroll-deduction-container'
@@ -213,10 +212,10 @@
 <script>
     // toggle columns //
     toggleColumns("deduction-column-table", "deductionCells")
-    localStoragedeductionCells = localStorage.getItem("deduction_column_tab")
+    var localStoragedeductionCells = localStorage.getItem("deduction_column_tab")
     if (!localStoragedeductionCells) {
         $("#deductionCells").find("[type=checkbox]").prop("checked", true)
     }
-    $("[type=checkbox]").change()
+    $("#deductionCells [type=checkbox]").change()
 
 </script>

@@ -1,17 +1,8 @@
-{% extends 'index.html' %} {% block content %} {% load i18n %}
-{% load static %}
-<style>
-    .oh-sticky-table__right {
-        position: sticky;
-        right: 0;
-        background-color: #fff;
-    }
-
-    .oh-sticky-table__top {
-        z-index: 12 !important;
-        top: 0;
-    }
-</style>
+{% extends 'index.html' %} {% load i18n %} {% load static %}
+{% block styles %}
+<link rel="stylesheet" href="{% static 'payroll/payroll.css' %}" />
+{% endblock styles %}
+{% block content %}
 <section class="oh-wrapper oh-main__topbar" x-data="{searchShow: false}">
     <div class="oh-main__titlebar oh-main__titlebar--left">
         <h1 class="oh-main__titlebar-title fw-bold">{% trans "Allowances" %}</h1>
@@ -53,7 +44,7 @@
                         </li>
                     </ul>
                     <div class="oh-dropdown" x-data="{open: false}">
-                        <button class="oh-btn ml-2" @click="open = !open">
+                        <button type="button" class="oh-btn ml-2" @click="open = !open">
                             <ion-icon name="filter" class="mr-1"></ion-icon>{% trans "Filter" %}
                             <div id="filterCount"></div>
                         </button>
@@ -81,28 +72,27 @@
 <div class="oh-wrapper">
     <!-- start of Quick filters  -->
     {% if allowances %}
-        <div class="d-flex flex-row-reverse mb-2">
-            <span class="me-3"
-                onclick="$('[name=is_taxable]').val('true');$('[name=is_fixed]').val('unknown');$('.filterButton').click()"
-                style="cursor: pointer">
-                <span class="oh-dot oh-dot--small me-1" style="background-color: red"></span>
+        <div class="pr-quick-filters">
+            <button type="button" class="pr-filter-chip"
+                onclick="$('[name=is_taxable]').val('true');$('[name=is_fixed]').val('unknown');$('.filterButton').click()">
+                <span class="pr-dot pr-dot--danger" aria-hidden="true"></span>
                 {% trans "Taxable" %}
-            </span>
-            <span class="me-3" style="cursor: pointer"
+            </button>
+            <button type="button" class="pr-filter-chip"
                 onclick="$('[name=is_taxable]').val('false');$('[name=is_fixed]').val('unknown');$('.filterButton').click()">
-                <span class="oh-dot oh-dot--small me-1" style="background-color: grey"></span>
+                <span class="pr-dot pr-dot--neutral" aria-hidden="true"></span>
                 {% trans "Non Taxable" %}
-            </span>
-            <span class="me-3" style="cursor: pointer"
+            </button>
+            <button type="button" class="pr-filter-chip"
                 onclick="$('[name=is_fixed]').val('true');$('[name=is_taxable]').val('unknown');$('.filterButton').click()">
-                <span class="oh-dot oh-dot--small me-1" style="background-color: orange"></span>
+                <span class="pr-dot pr-dot--warning" aria-hidden="true"></span>
                 {% trans "Fixed" %}
-            </span>
-            <span class="me-3" style="cursor: pointer"
+            </button>
+            <button type="button" class="pr-filter-chip"
                 onclick="$('[name=is_fixed]').val('false');$('[name=is_taxable]').val('unknown');$('.filterButton').click()">
-                <span class="oh-dot oh-dot--small me-1" style="background-color: yellowgreen"></span>
+                <span class="pr-dot pr-dot--success" aria-hidden="true"></span>
                 {% trans "Not Fixed" %}
-            </span>
+            </button>
         </div>
     {% endif %}
     <!-- end of quick filters  -->
@@ -115,7 +105,7 @@
             {% endif %}
         {% else %}
             <div class="oh-empty">
-                <img src="{% static 'images/ui/search.svg' %}" class="oh-404__image" alt="Page not found. 404." />
+                <img src="{% static 'images/ui/search.svg' %}" class="oh-404__image" alt="" />
                 <h1 class="oh-empty__title">{% trans "No Records found." %}</h1>
                 <p class="oh-empty__subtitle">{% trans "There are currently no allowances to consider." %}</p>
             </div>

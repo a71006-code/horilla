@@ -19,19 +19,19 @@
         <div class="oh-kanban-card__avatar">
         <div class="oh-kanban-card__profile-container">
             <img
-            src="https://ui-avatars.com/api/?name={{allowance}}&background=random"
+            src="https://ui-avatars.com/api/?name={{allowance|urlencode}}&background=random"
             class="oh-kanban-card__profile-image"
-            alt="Username"
+            alt="{{allowance}}"
             />
         </div>
         </div>
         <div class="oh-kanban-card__details">
-        <span class="oh-card__title oh-card__title--sm fw-bold" style="font-size:18px;">{{allowance}}</span>
+        <span class="oh-card__title oh-card__title--sm pr-card-title">{{allowance}}</span>
 
 
         <span class="oh-timeoff-modal__stat-title fw-bold text-dark mt-2 mb-1">{% trans "Amount" %}</span>
             {% if allowance.is_fixed %}
-                <span class="oh-timeoff-modal__stat-title">{{allowance.amount}}</span>
+                <span class="oh-timeoff-modal__stat-title pr-num">{{allowance.amount|floatformat:2|currency_symbol_position}}</span>
             {% else %}
                 {% if allowance.based_on == "basic_pay" %}
                     <span class="oh-timeoff-modal__stat-title">{{allowance.rate}}% of {{allowance.get_based_on_display}}</span>
@@ -53,7 +53,7 @@
 
         <div class="oh-timeoff-modal__stats-container mb-1">
           <div class="oh-timeoff-modal__stat mt-2">
-            <span class="oh-timeoff-modal__stat-title fw-bold text-dark" style="width:135px;">{% trans "One Time Allowance" %}</span>
+            <span class="oh-timeoff-modal__stat-title pr-card-meta-label">{% trans "One Time Allowance" %}</span>
             {% if allowance.one_time_date %}
               <span class="oh-timeoff-modal__stat-title">{% trans "On" %}</span> <span class="oh-timeoff-modal__stat-count dateformat_changer"> {{allowance.one_time_date}}</span>
             {% else %}
@@ -71,6 +71,7 @@
           <div class="oh-kanban-card__dots">
             <div class="oh-dropdown" x-data="{show: false}" onclick="event.stopPropagation()">
                 <button
+                type="button"
                 class="oh-btn oh-btn--transparent text-muted p-3"
                 @click="show = !show"
                 title='{% trans "Actions" %}'>

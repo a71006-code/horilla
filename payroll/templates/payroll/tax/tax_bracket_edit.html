@@ -15,14 +15,14 @@
 </div>
 {% endif %}
 <div class="oh-modal__dialog-header pb-0">
-  <span class="oh-modal__dialog-title" id="addEmployeeObjectiveModalLabel">
-    <h5>{% trans "Tax Bracket" %}</h5>
-  </span>
+  <h2 class="oh-modal__dialog-title" id="taxBracketEditModalLabel">
+    {% trans "Tax Bracket" %}
+  </h2>
   <button
     type="button"
     class="oh-modal__close"
     data-dismiss="oh-modal"
-    aria-label="Close"
+    aria-label="{% trans 'Close' %}"
     data-toggle="oh-modal-toggle"
     data-target="#filingStatus{{filing_status_id}}"
     hx-get="{%url 'tax-bracket-list' filing_status_id=filing_status_id %}"

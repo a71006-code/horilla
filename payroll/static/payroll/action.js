@@ -38,8 +38,6 @@ var rowMessages = {
   fr: " Sélectionné",
 };
 
-tickContractCheckboxes();
-
 function makeEmpListUnique(list) {
   return Array.from(new Set(list));
 }
@@ -54,7 +52,6 @@ function getCookie(name) {
     const cookies = document.cookie.split(";");
     for (let i = 0; i < cookies.length; i++) {
       const cookie = cookies[i].trim();
-      // Does this cookie string begin with the name we want?
       if (cookie.substring(0, name.length + 1) === name + "=") {
         cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
         break;
@@ -93,11 +90,6 @@ function getCurrentLanguageCode(callback) {
 //        PAYSLIP SECTION
 // -------------------------------
 
-$("#select-all-fields").change(function () {
-  const isChecked = $(this).prop("checked");
-  $('[name="selected_fields"]').prop("checked", isChecked);
-});
-
 function addingPayslipIds() {
   var ids = JSON.parse($("#selectedPayslip").attr("data-ids") || "[]");
   var selectedCount = 0;
@@ -117,8 +109,7 @@ function addingPayslipIds() {
   selectedCount = ids.length;
 
   getCurrentLanguageCode(function (code) {
-    languageCode = code;
-    var message = rowMessages[languageCode];
+    var message = rowMessages[code] || rowMessages.en;
 
     $("#selectedPayslip").attr("data-ids", JSON.stringify(ids));
 
@@ -135,18 +126,16 @@ function addingPayslipIds() {
   });
 }
 
-$(".all-payslip-row").change(function () {
-  if ($(".all-payslip").is(":checked")) {
-    $(".all-payslip").prop("checked", false);
-  }
-  addingPayslipIds();
-});
-
 function tickPayslipCheckboxes() {
+  if (!$("#selectedPayslip").length) {
+    return;
+  }
   var ids = JSON.parse($("#selectedPayslip").attr("data-ids") || "[]");
-  uniqueIds = makePayslipListUnique(ids);
-  toggleHighlight(uniqueIds);
-  click = $("#selectedPayslip").attr("data-clicked");
+  var uniqueIds = makePayslipListUnique(ids);
+  if (typeof toggleHighlight === "function") {
+    toggleHighlight(uniqueIds);
+  }
+  var click = $("#selectedPayslip").attr("data-clicked");
   if (click === "1") {
     $(".all-payslip").prop("checked", true);
   }
@@ -157,8 +146,7 @@ function tickPayslipCheckboxes() {
 
   var selectedCount = uniqueIds.length;
   getCurrentLanguageCode(function (code) {
-    languageCode = code;
-    var message = rowMessages[languageCode];
+    var message = rowMessages[code] || rowMessages.en;
     if (selectedCount > 0) {
       $("#unselectAllPayslip").css("display", "inline-flex");
       $("#exportPayslips").css("display", "inline-flex");
@@ -173,9 +161,8 @@ function tickPayslipCheckboxes() {
 }
 
 function selectAllPayslip() {
-  var allPayslipCount = 0;
   $("#selectedPayslip").attr("data-clicked", 1);
-  var savedFilters = JSON.parse(localStorage.getItem("savedFilters"));
+  var savedFilters = JSON.parse(localStorage.getItem("savedFilters") || "null");
   if (savedFilters && savedFilters["filterData"] !== null) {
     var filter = savedFilters["filterData"];
 
@@ -185,21 +172,12 @@ function selectAllPayslip() {
       type: "GET",
       dataType: "json",
       success: function (response) {
-        var payslipIds = response.payslip_ids;
-
-        if (Array.isArray(payslipIds)) {
-          // Continue
-        } else {
-          console.error("employee_ids is not an array:", payslipIds);
-        }
-
-        allPayslipCount = payslipIds.length;
+        var payslipIds = response.payslip_ids || [];
 
         for (var i = 0; i < payslipIds.length; i++) {
-          var empId = payslipIds[i];
-          $("#" + empId).prop("checked", true);
+          $("#" + payslipIds[i]).prop("checked", true);
         }
-        var previousIds = $("#selectedPayslip").attr("data-ids");
+        var previousIds = $("#selectedPayslip").attr("data-ids") || "[]";
         $("#selectedPayslip").attr(
           "data-ids",
           JSON.stringify(
@@ -207,8 +185,7 @@ function selectAllPayslip() {
           )
         );
 
-        count = makePayslipListUnique(payslipIds);
-        tickPayslipCheckboxes(count);
+        tickPayslipCheckboxes();
       },
       error: function (xhr, status, error) {
         console.error("Error:", error);
@@ -221,24 +198,14 @@ function selectAllPayslip() {
       type: "GET",
       dataType: "json",
       success: function (response) {
-        var payslipIds = response.payslip_ids;
-
-        if (Array.isArray(payslipIds)) {
-          // Continue
-        } else {
-          console.error("employee_ids is not an array:", payslipIds);
-        }
-
-        allPayslipCount = payslipIds.length;
+        var payslipIds = response.payslip_ids || [];
 
         for (var i = 0; i < payslipIds.length; i++) {
-          var empId = payslipIds[i];
-          $("#" + empId).prop("checked", true);
+          $("#" + payslipIds[i]).prop("checked", true);
         }
         $("#selectedPayslip").attr("data-ids", JSON.stringify(payslipIds));
 
-        count = makePayslipListUnique(payslipIds);
-        tickPayslipCheckboxes(count);
+        tickPayslipCheckboxes();
       },
       error: function (xhr, status, error) {
         console.error("Error:", error);
@@ -256,42 +223,34 @@ function unselectAllPayslip() {
     type: "GET",
     dataType: "json",
     success: function (response) {
-      var payslipIds = response.payslip_ids;
-
-      if (Array.isArray(payslipIds)) {
-        // Continue
-      } else {
-        console.error("employee_ids is not an array:", payslipIds);
-      }
+      var payslipIds = response.payslip_ids || [];
 
       for (var i = 0; i < payslipIds.length; i++) {
-        var empId = payslipIds[i];
-        $("#" + empId).prop("checked", false);
-        $(".all-payslip").prop("checked", false);
+        $("#" + payslipIds[i]).prop("checked", false);
       }
+      $(".all-payslip").prop("checked", false);
+
       var ids = JSON.parse($("#selectedPayslip").attr("data-ids") || "[]");
-      uniqueIds = makePayslipListUnique(ids);
-      toggleHighlight(uniqueIds);
+      var uniqueIds = makePayslipListUnique(ids);
+      if (typeof toggleHighlight === "function") {
+        toggleHighlight(uniqueIds);
+      }
       $("#selectedPayslip").attr("data-ids", JSON.stringify([]));
 
-      count = [];
-      tickPayslipCheckboxes(count);
+      tickPayslipCheckboxes();
     },
     error: function (xhr, status, error) {
       console.error("Error:", error);
     },
   });
 }
+
 function exportPayslips() {
   var currentDate = new Date().toISOString().slice(0, 10);
-  var languageCode = null;
-  ids = [];
-  ids.push($("#selectedPayslip").attr("data-ids"));
-  ids = JSON.parse($("#selectedPayslip").attr("data-ids"));
+  var ids = JSON.parse($("#selectedPayslip").attr("data-ids") || "[]");
   getCurrentLanguageCode(function (code) {
-    languageCode = code;
-    var confirmMessage = excelMessages[languageCode];
-    var textMessage = noRowPayrollMessages[languageCode];
+    var confirmMessage = excelMessages[code] || excelMessages.en;
+    var textMessage = noRowPayrollMessages[code] || noRowPayrollMessages.en;
     if (ids.length === 0) {
       Swal.fire({
         text: textMessage,
@@ -328,6 +287,7 @@ function exportPayslips() {
               link.download = "Payslip_excel_" + currentDate + ".xlsx";
               document.body.appendChild(link);
               link.click();
+              link.remove();
             },
             error: function (xhr, textStatus, errorThrown) {
               console.error("Error downloading file:", errorThrown);
@@ -338,67 +298,6 @@ function exportPayslips() {
     }
   });
 }
-
-$("#deletePayslipBulk").click(function (e) {
-  e.preventDefault();
-
-  var languageCode = null;
-  getCurrentLanguageCode(function (code) {
-    languageCode = code;
-    var confirmMessage = deletePayslipMessages[languageCode];
-    var textMessage = noRowPayrollMessages[languageCode];
-    var checkedRows = $(".payslip-checkbox").filter(":checked");
-    ids = [];
-    ids.push($("#selectedPayslip").attr("data-ids"));
-    ids = JSON.parse($("#selectedPayslip").attr("data-ids"));
-    if ((ids.length === 0) & (checkedRows.length === 0)) {
-      Swal.fire({
-        text: textMessage,
-        icon: "warning",
-        confirmButtonText: "Close",
-      });
-    } else {
-      Swal.fire({
-        text: confirmMessage,
-        icon: "error",
-        showCancelButton: true,
-        confirmButtonColor: "#008000",
-        cancelButtonColor: "#d33",
-        confirmButtonText: "Confirm",
-      }).then(function (result) {
-        if (result.isConfirmed) {
-          if (ids.length === 0) {
-            e.preventDefault();
-            ids = [];
-            checkedRows.each(function () {
-              ids.push($(this).attr("id"));
-            });
-          } else if (checkedRows.length === 0) {
-            e.preventDefault();
-            ids = [];
-            ids.push($("#selectedPayslip").attr("data-ids"));
-            ids = JSON.parse($("#selectedPayslip").attr("data-ids"));
-          }
-          $.ajax({
-            type: "POST",
-            url: "/payroll/payslip-bulk-delete",
-            data: {
-              csrfmiddlewaretoken: getCookie("csrftoken"),
-              ids: JSON.stringify(ids),
-            },
-            success: function (response, textStatus, jqXHR) {
-              if (jqXHR.status === 200) {
-                location.reload(); // Reload the current page
-              } else {
-                // console.log("Unexpected HTTP status:", jqXHR.status);
-              }
-            },
-          });
-        }
-      });
-    }
-  });
-});
 
 // -------------------------------
 //        CONTRACT SECTION
@@ -423,8 +322,7 @@ function addingContractIds() {
   selectedCount = ids.length;
 
   getCurrentLanguageCode(function (code) {
-    languageCode = code;
-    var message = rowMessages[languageCode];
+    var message = rowMessages[code] || rowMessages.en;
 
     $("#selectedInstances").attr("data-ids", JSON.stringify(ids));
 
@@ -442,10 +340,15 @@ function addingContractIds() {
 }
 
 function tickContractCheckboxes() {
+  if (!$("#selectedInstances").length) {
+    return;
+  }
   var ids = JSON.parse($("#selectedInstances").attr("data-ids") || "[]");
-  uniqueIds = makeEmpListUnique(ids);
-  toggleHighlight(uniqueIds);
-  click = $("#selectedInstances").attr("data-clicked");
+  var uniqueIds = makeEmpListUnique(ids);
+  if (typeof toggleHighlight === "function") {
+    toggleHighlight(uniqueIds);
+  }
+  var click = $("#selectedInstances").attr("data-clicked");
   if (click === "1") {
     $(".all-contract").prop("checked", true);
   }
@@ -455,8 +358,7 @@ function tickContractCheckboxes() {
   });
   var selectedCount = uniqueIds.length;
   getCurrentLanguageCode(function (code) {
-    languageCode = code;
-    var message = rowMessages[languageCode];
+    var message = rowMessages[code] || rowMessages.en;
     if (selectedCount > 0) {
       $("#unselectAllContracts").css("display", "inline-flex");
       $("#exportContracts").css("display", "inline-flex");
@@ -472,8 +374,7 @@ function tickContractCheckboxes() {
 
 function selectAllContracts() {
   $("#selectedInstances").attr("data-clicked", 1);
-  var allContractCount = 0;
-  var savedFilters = JSON.parse(localStorage.getItem("savedFilters"));
+  var savedFilters = JSON.parse(localStorage.getItem("savedFilters") || "null");
   if (savedFilters && savedFilters["filterData"] !== null) {
     var filter = savedFilters["filterData"];
     $.ajax({
@@ -482,33 +383,20 @@ function selectAllContracts() {
       type: "GET",
       dataType: "json",
       success: function (response) {
-        var contractIds = response.contract_ids;
-
-        if (Array.isArray(contractIds)) {
-          // Continue
-        } else {
-          console.error("contractIds is not an array:", contractIds);
-        }
-
-        allContractCount = contractIds.length;
+        var contractIds = response.contract_ids || [];
 
         for (var i = 0; i < contractIds.length; i++) {
-          var empId = contractIds[i];
-          $("#" + empId).prop("checked", true);
+          $("#" + contractIds[i]).prop("checked", true);
         }
-        var previousIds = $("#selectedInstances").attr("data-ids");
+        var previousIds = $("#selectedInstances").attr("data-ids") || "[]";
         $("#selectedInstances").attr(
           "data-ids",
           JSON.stringify(
             Array.from(new Set([...contractIds, ...JSON.parse(previousIds)]))
           )
         );
-        console.log(
-          Array.from(new Set([...contractIds, ...JSON.parse(previousIds)]))
-        );
 
-        count = makeEmpListUnique(contractIds);
-        tickContractCheckboxes(count);
+        tickContractCheckboxes();
       },
       error: function (xhr, status, error) {
         console.error("Error:", error);
@@ -521,23 +409,14 @@ function selectAllContracts() {
       type: "GET",
       dataType: "json",
       success: function (response) {
-        var contractIds = response.contract_ids;
-        if (Array.isArray(contractIds)) {
-          // Continue
-        } else {
-          console.error("contractIds is not an array:", contractIds);
-        }
-
-        allContractCount = contractIds.length;
+        var contractIds = response.contract_ids || [];
 
         for (var i = 0; i < contractIds.length; i++) {
-          var empId = contractIds[i];
-          $("#" + empId).prop("checked", true);
+          $("#" + contractIds[i]).prop("checked", true);
         }
         $("#selectedInstances").attr("data-ids", JSON.stringify(contractIds));
 
-        count = makeEmpListUnique(contractIds);
-        tickContractCheckboxes(count);
+        tickContractCheckboxes();
       },
       error: function (xhr, status, error) {
         console.error("Error:", error);
@@ -554,26 +433,21 @@ function unselectAllContracts() {
     type: "GET",
     dataType: "json",
     success: function (response) {
-      var contractIds = response.contract_ids;
-
-      if (Array.isArray(contractIds)) {
-        // Continue
-      } else {
-        console.error("contractIds is not an array:", contractIds);
-      }
+      var contractIds = response.contract_ids || [];
 
       for (var i = 0; i < contractIds.length; i++) {
-        var contractId = contractIds[i];
-        $("#" + contractId).prop("checked", false);
-        $(".all-contract").prop("checked", false);
+        $("#" + contractIds[i]).prop("checked", false);
       }
+      $(".all-contract").prop("checked", false);
+
       var ids = JSON.parse($("#selectedInstances").attr("data-ids") || "[]");
-      uniqueIds = makeEmpListUnique(ids);
-      toggleHighlight(uniqueIds);
+      var uniqueIds = makeEmpListUnique(ids);
+      if (typeof toggleHighlight === "function") {
+        toggleHighlight(uniqueIds);
+      }
       $("#selectedInstances").attr("data-ids", JSON.stringify([]));
 
-      count = [];
-      tickContractCheckboxes(count);
+      tickContractCheckboxes();
     },
     error: function (xhr, status, error) {
       console.error("Error:", error);
@@ -583,14 +457,10 @@ function unselectAllContracts() {
 
 function exportContractRequest() {
   var currentDate = new Date().toISOString().slice(0, 10);
-  var languageCode = null;
-  ids = [];
-  ids.push($("#selectedInstances").attr("data-ids"));
-  ids = JSON.parse($("#selectedInstances").attr("data-ids"));
+  var ids = JSON.parse($("#selectedInstances").attr("data-ids") || "[]");
   getCurrentLanguageCode(function (code) {
-    languageCode = code;
-    var confirmMessage = excelMessages[languageCode];
-    var textMessage = noRowPayrollMessages[languageCode];
+    var confirmMessage = excelMessages[code] || excelMessages.en;
+    var textMessage = noRowPayrollMessages[code] || noRowPayrollMessages.en;
     if (ids.length === 0) {
       Swal.fire({
         text: textMessage,
@@ -627,6 +497,7 @@ function exportContractRequest() {
               link.download = "Contract_excel_" + currentDate + ".xlsx";
               document.body.appendChild(link);
               link.click();
+              link.remove();
             },
             error: function (xhr, textStatus, errorThrown) {
               console.error("Error downloading file:", errorThrown);
@@ -638,54 +509,161 @@ function exportContractRequest() {
   });
 }
 
-$("#DeleteContractBulk").click(function (e) {
-  e.preventDefault();
+if (!window.__prActionBound) {
+  window.__prActionBound = true;
 
-  var languageCode = null;
-  getCurrentLanguageCode(function (code) {
-    languageCode = code;
-    var confirmMessage = deleteContractMessages[languageCode];
-    var textMessage = noRowPayrollMessages[languageCode];
-    ids = [];
-    ids.push($("#selectedInstances").attr("data-ids"));
-    ids = JSON.parse($("#selectedInstances").attr("data-ids"));
-    if (ids.length === 0) {
-      Swal.fire({
-        text: textMessage,
-        icon: "warning",
-        confirmButtonText: "Close",
-      });
-    } else {
-      Swal.fire({
-        text: confirmMessage,
-        icon: "error",
-        showCancelButton: true,
-        confirmButtonColor: "#008000",
-        cancelButtonColor: "#d33",
-        confirmButtonText: "Confirm",
-      }).then(function (result) {
-        if (result.isConfirmed) {
-          ids = [];
-          ids.push($("#selectedInstances").attr("data-ids"));
-          ids = JSON.parse($("#selectedInstances").attr("data-ids"));
-
-          $.ajax({
-            type: "POST",
-            url: "/payroll/contract-bulk-delete",
-            data: {
-              csrfmiddlewaretoken: getCookie("csrftoken"),
-              ids: JSON.stringify(ids),
-            },
-            success: function (response, textStatus, jqXHR) {
-              if (jqXHR.status === 200) {
-                location.reload(); // Reload the current page
-              } else {
-                // console.log("Unexpected HTTP status:", jqXHR.status);
-              }
-            },
-          });
-        }
-      });
+  $(document).ready(function () {
+    if ($("#selectedInstances").length) {
+      tickContractCheckboxes();
+    }
+    if ($("#selectedPayslip").length) {
+      tickPayslipCheckboxes();
     }
   });
-});
+
+  $(document).on("htmx:afterSwap.prAction", function () {
+    if ($("#selectedInstances").length) {
+      tickContractCheckboxes();
+    }
+    if ($("#selectedPayslip").length) {
+      tickPayslipCheckboxes();
+    }
+  });
+
+  $(document).on("change.prAction", "#select-all-fields", function () {
+    const isChecked = $(this).prop("checked");
+    $('[name="selected_fields"]').prop("checked", isChecked);
+  });
+
+  // Payslip delegated handlers
+  $(document).on("change.prAction", ".all-payslip-row", function () {
+    if ($(".all-payslip").is(":checked")) {
+      $(".all-payslip").prop("checked", false);
+    }
+    addingPayslipIds();
+  });
+
+  $(document).on("click.prAction", "#selectAllPayslip", function () {
+    selectAllPayslip();
+  });
+
+  $(document).on("click.prAction", "#unselectAllPayslip", function () {
+    unselectAllPayslip();
+  });
+
+  $(document).on("click.prAction", "#exportPayslips", function () {
+    exportPayslips();
+  });
+
+  $(document).on("click.prAction", "#deletePayslipBulk", function (e) {
+    e.preventDefault();
+
+    getCurrentLanguageCode(function (code) {
+      var confirmMessage = deletePayslipMessages[code] || deletePayslipMessages.en;
+      var textMessage = noRowPayrollMessages[code] || noRowPayrollMessages.en;
+      var checkedRows = $(".payslip-checkbox").filter(":checked");
+      var ids = JSON.parse($("#selectedPayslip").attr("data-ids") || "[]");
+      if (ids.length === 0 && checkedRows.length === 0) {
+        Swal.fire({
+          text: textMessage,
+          icon: "warning",
+          confirmButtonText: "Close",
+        });
+      } else {
+        Swal.fire({
+          text: confirmMessage,
+          icon: "error",
+          showCancelButton: true,
+          confirmButtonColor: "#008000",
+          cancelButtonColor: "#d33",
+          confirmButtonText: "Confirm",
+        }).then(function (result) {
+          if (result.isConfirmed) {
+            if (ids.length === 0) {
+              ids = [];
+              checkedRows.each(function () {
+                ids.push($(this).attr("id"));
+              });
+            }
+            $.ajax({
+              type: "POST",
+              url: "/payroll/payslip-bulk-delete",
+              data: {
+                csrfmiddlewaretoken: getCookie("csrftoken"),
+                ids: JSON.stringify(ids),
+              },
+              success: function (_response, _textStatus, jqXHR) {
+                if (jqXHR.status === 200) {
+                  location.reload();
+                }
+              },
+            });
+          }
+        });
+      }
+    });
+  });
+
+  // Contract delegated handlers
+  $(document).on("change.prAction", ".all-contract-row", function () {
+    if ($(".all-contract").is(":checked")) {
+      $(".all-contract").prop("checked", false);
+    }
+    addingContractIds();
+  });
+
+  $(document).on("click.prAction", "#selectAllContracts", function () {
+    selectAllContracts();
+  });
+
+  $(document).on("click.prAction", "#unselectAllContracts", function () {
+    unselectAllContracts();
+  });
+
+  $(document).on("click.prAction", "#exportContracts", function () {
+    exportContractRequest();
+  });
+
+  $(document).on("click.prAction", "#DeleteContractBulk", function (e) {
+    e.preventDefault();
+
+    getCurrentLanguageCode(function (code) {
+      var confirmMessage = deleteContractMessages[code] || deleteContractMessages.en;
+      var textMessage = noRowPayrollMessages[code] || noRowPayrollMessages.en;
+      var ids = JSON.parse($("#selectedInstances").attr("data-ids") || "[]");
+      if (ids.length === 0) {
+        Swal.fire({
+          text: textMessage,
+          icon: "warning",
+          confirmButtonText: "Close",
+        });
+      } else {
+        Swal.fire({
+          text: confirmMessage,
+          icon: "error",
+          showCancelButton: true,
+          confirmButtonColor: "#008000",
+          cancelButtonColor: "#d33",
+          confirmButtonText: "Confirm",
+        }).then(function (result) {
+          if (result.isConfirmed) {
+            ids = JSON.parse($("#selectedInstances").attr("data-ids") || "[]");
+            $.ajax({
+              type: "POST",
+              url: "/payroll/contract-bulk-delete",
+              data: {
+                csrfmiddlewaretoken: getCookie("csrftoken"),
+                ids: JSON.stringify(ids),
+              },
+              success: function (_response, _textStatus, jqXHR) {
+                if (jqXHR.status === 200) {
+                  location.reload();
+                }
+              },
+            });
+          }
+        });
+      }
+    });
+  });
+}

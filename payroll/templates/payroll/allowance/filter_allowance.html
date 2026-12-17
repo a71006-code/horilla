@@ -10,13 +10,13 @@
         <div class="row">
           <div class="col-sm-6">
             <div class="oh-input-group">
-              <label class="oh-label">{% trans "Taxable" %}</label>
+              <label class="oh-label" for="{{ f.form.is_taxable.id_for_label }}">{% trans "Taxable" %}</label>
               {{ f.form.is_taxable }}
             </div>
           </div>
           <div class="col-sm-6">
             <div class="oh-input-group">
-              <label class="oh-label">{% trans "Condition Based" %}</label>
+              <label class="oh-label" for="{{ f.form.is_condition_based.id_for_label }}">{% trans "Condition Based" %}</label>
               {{ f.form.is_condition_based }}
             </div>
           </div>
@@ -24,13 +24,13 @@
         <div class="row">
           <div class="col-sm-6">
             <div class="oh-input-group">
-              <label class="oh-label">{% trans "Fixed" %}</label>
+              <label class="oh-label" for="{{ f.form.is_fixed.id_for_label }}">{% trans "Fixed" %}</label>
               {{ f.form.is_fixed }}
             </div>
           </div>
           <div class="col-sm-6">
             <div class="oh-input-group">
-              <label class="oh-label">{% trans "Based" %}</label>
+              <label class="oh-label" for="{{ f.form.based_on.id_for_label }}">{% trans "Based" %}</label>
               {{ f.form.based_on }}
             </div>
           </div>

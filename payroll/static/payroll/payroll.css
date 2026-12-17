@@ -1,0 +1,855 @@
+/* Horilla Payroll UI Stylesheet
+ * Additive refinements aligned with Horilla .oh-* design system and Modern Web Guidance.
+ * Tokens live on :root so global modals (#objectCreateModal, #objectDetailsModal, etc.)
+ * and Select2 popovers outside {% block content %} inherit them cleanly.
+ */
+
+:root {
+  --pr-brand: hsl(8 77% 56%);
+  --pr-brand-dark: hsl(8 61% 46%);
+  --pr-focus: hsl(217 85% 45%);
+
+  --pr-surface: #ffffff;
+  --pr-surface-subtle: hsl(210 20% 98%);
+  --pr-surface-hover: hsl(210 24% 96%);
+
+  --pr-border: hsl(213 22% 86%);
+  --pr-border-subtle: hsl(213 22% 92%);
+
+  --pr-text: hsl(220 18% 15%);
+  --pr-text-muted: hsl(215 14% 42%);
+
+  --pr-success: hsl(148 64% 32%);
+  --pr-info: hsl(210 74% 40%);
+  --pr-warning: hsl(34 86% 38%);
+  --pr-danger: hsl(2 74% 46%);
+  --pr-neutral: hsl(215 12% 44%);
+
+  --pr-success-bg: color-mix(in oklab, var(--pr-success) 12%, white);
+  --pr-info-bg: color-mix(in oklab, var(--pr-info) 12%, white);
+  --pr-warning-bg: color-mix(in oklab, var(--pr-warning) 14%, white);
+  --pr-danger-bg: color-mix(in oklab, var(--pr-danger) 12%, white);
+  --pr-neutral-bg: color-mix(in oklab, var(--pr-neutral) 12%, white);
+
+  --pr-scrollbar-thumb: hsl(215 16% 72%);
+  --pr-scrollbar-track: hsl(210 20% 95%);
+  --pr-radius: 10px;
+  --pr-radius-sm: 6px;
+  --pr-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.04);
+  --pr-shadow-md: 0 4px 12px rgb(0 0 0 / 0.08);
+}
+
+/* ==========================================================================
+   Typography, Focus & Form Controls
+   ========================================================================== */
+
+.pr-num,
+.oh-card-dashboard__count,
+.oh-payslip__netpay-amount,
+.oh-payslip__net-payable-amount,
+.pr-calc-summary dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.oh-sticky-table__td.pr-num,
+.oh-payslip__table-td.pr-num,
+.oh-payslip__table-tf.pr-num {
+  text-align: end;
+}
+
+.oh-main__titlebar-title,
+.oh-sticky-table__th,
+.oh-modal__dialog-title {
+  text-wrap: balance;
+}
+
+.oh-wrapper,
+.oh-modal,
+.pr-review-page {
+  line-height: 1.5;
+  accent-color: var(--pr-brand);
+}
+
+.oh-wrapper :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+.oh-modal :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+.pr-review-page :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--pr-focus);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Quick-Filter Chips
+   ========================================================================== */
+
+.pr-quick-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  align-items: center;
+  margin-block-end: 0.875rem;
+}
+
+.pr-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--pr-border);
+  border-radius: 999px;
+  background-color: var(--pr-surface);
+  color: var(--pr-text);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.pr-filter-chip:hover {
+  background-color: var(--pr-surface-hover);
+  border-color: var(--pr-text-muted);
+  box-shadow: var(--pr-shadow-sm);
+}
+
+.pr-filter-chip:active {
+  transform: translateY(1px);
+}
+
+.pr-dot {
+  display: inline-block;
+  inline-size: 0.5625rem;
+  block-size: 0.5625rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.pr-dot--success { background-color: var(--pr-success); }
+.pr-dot--info { background-color: var(--pr-info); }
+.pr-dot--warning { background-color: var(--pr-warning); }
+.pr-dot--danger { background-color: var(--pr-danger); }
+.pr-dot--neutral { background-color: var(--pr-neutral); }
+.pr-dot--dark { background-color: var(--pr-text); }
+
+/* ==========================================================================
+   Dashboard KPI Cards, Toolbar & Panels
+   ========================================================================== */
+
+a.oh-card-dashboard {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--pr-radius);
+  border: 1px solid var(--pr-border-subtle);
+  box-shadow: var(--pr-shadow-sm);
+  transition: transform 150ms ease-out, box-shadow 150ms ease-out, border-color 150ms ease-out;
+}
+
+a.oh-card-dashboard:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--pr-shadow-md);
+  border-color: var(--pr-border);
+  color: inherit;
+  text-decoration: none;
+}
+
+.pr-dashboard-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-block-start: 1rem;
+  padding: 0.875rem 1rem;
+  background-color: var(--pr-surface);
+  border: 1px solid var(--pr-border-subtle);
+  border-radius: var(--pr-radius);
+  box-shadow: var(--pr-shadow-sm);
+}
+
+.pr-period-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.pr-period-picker__label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--pr-text);
+  margin: 0;
+  cursor: pointer;
+}
+
+.pr-period-picker__input {
+  min-block-size: 2.375rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--pr-border);
+  border-radius: var(--pr-radius-sm);
+  background-color: var(--pr-surface);
+  color: var(--pr-text);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.pr-dashboard-panel {
+  border-radius: var(--pr-radius);
+  border: 1px solid var(--pr-border-subtle);
+  box-shadow: var(--pr-shadow-sm);
+  padding: 1rem 1.25rem;
+}
+
+.pr-dashboard-panel__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-block-end: 0.75rem;
+}
+
+.pr-dashboard-panel__stat {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--pr-text);
+}
+
+.pr-dashboard-panel__heading {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--pr-brand-dark);
+}
+
+.pr-dashboard-panel__heading--danger {
+  color: var(--pr-danger);
+}
+
+.pr-dashboard-panel__sub {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--pr-text-muted);
+}
+
+.pr-dashboard-list {
+  max-block-size: 260px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+.pr-dashboard-list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.625rem;
+  border-bottom: 1px solid var(--pr-border-subtle);
+  border-radius: var(--pr-radius-sm);
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.pr-dashboard-list__item:last-child {
+  border-bottom: none;
+}
+
+.pr-dashboard-list__item:hover {
+  background-color: var(--pr-surface-hover);
+}
+
+.pr-chart-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  padding: 0.25rem;
+  border: 1px solid var(--pr-border);
+  border-radius: var(--pr-radius-sm);
+  background-color: var(--pr-surface);
+  color: var(--pr-text);
+  cursor: pointer;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.pr-chart-nav-btn:hover:not(:disabled) {
+  background-color: var(--pr-surface-hover);
+  border-color: var(--pr-text-muted);
+}
+
+.pr-chart-nav-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pr-chart-box--pie {
+  max-inline-size: 320px;
+  margin-inline: auto;
+}
+
+.pr-contribution-table {
+  max-block-size: 270px;
+}
+
+.pr-empty-compact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-block-size: 190px;
+  padding: 1.5rem 1rem;
+  color: var(--pr-text-muted);
+}
+
+.pr-empty-compact__img {
+  display: block;
+  inline-size: 68px;
+  block-size: auto;
+  margin: 0 auto 0.75rem;
+}
+
+.pr-empty-compact__text {
+  font-size: 0.9375rem;
+  margin: 0;
+}
+
+/* ==========================================================================
+   Sticky Tables & Scrollbars
+   ========================================================================== */
+
+.oh-sticky-table {
+  border-radius: 8px;
+  border: 1px solid var(--pr-border-subtle);
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pr-scrollbar-thumb) var(--pr-scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  .oh-sticky-table {
+    scrollbar-width: auto;
+  }
+
+  .oh-sticky-table::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .oh-sticky-table::-webkit-scrollbar-thumb {
+    background: var(--pr-scrollbar-thumb);
+    border-radius: 4px;
+  }
+
+  .oh-sticky-table::-webkit-scrollbar-track {
+    background: var(--pr-scrollbar-track);
+  }
+}
+
+.oh-sticky-table__right {
+  position: sticky;
+  right: 0;
+  background-color: var(--pr-surface);
+}
+
+.oh-sticky-table__top {
+  z-index: 12 !important;
+  top: 0;
+}
+
+.oh-sticky-table__th {
+  background-color: var(--pr-surface-subtle);
+  color: var(--pr-text);
+  font-weight: 600;
+  font-size: 0.8125rem;
+}
+
+.oh-sticky-table__tr:hover,
+.oh-sticky-table__tr:focus-within {
+  background-color: var(--pr-surface-hover);
+}
+
+.pr-row-link {
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pr-row-link:hover {
+  color: var(--pr-brand-dark);
+  text-decoration: underline;
+}
+
+.pr-inline-select {
+  color: var(--pr-text);
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--pr-radius-sm);
+  padding: 0.25rem 0.5rem;
+  inline-size: 100%;
+  min-block-size: 2rem;
+  cursor: pointer;
+  transition: border-color 150ms ease-out, background-color 150ms ease-out;
+}
+
+.pr-inline-select:hover,
+.pr-inline-select:focus-visible {
+  border-color: var(--pr-border);
+  background-color: var(--pr-surface);
+}
+
+.pr-actions-col {
+  min-inline-size: 160px;
+  inline-size: 190px;
+}
+
+.sent-to-employee {
+  background-color: var(--pr-success);
+  border-color: var(--pr-success);
+  color: #ffffff;
+}
+
+.sent-to-employee:hover {
+  color: #ffffff;
+  filter: brightness(0.95);
+}
+
+/* ==========================================================================
+   Cards, Status Pills, Progress Bars & Attachments
+   ========================================================================== */
+
+.oh-kanban-card,
+.oh-faq-card {
+  border: 1px solid var(--pr-border-subtle);
+  border-radius: var(--pr-radius);
+  box-shadow: var(--pr-shadow-sm);
+  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.oh-kanban-card:hover,
+.oh-faq-card:hover {
+  border-color: var(--pr-border);
+  box-shadow: var(--pr-shadow-md);
+}
+
+.pr-card-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--pr-text);
+  display: block;
+  margin-block-end: 0.375rem;
+}
+
+.pr-card-meta-label {
+  min-inline-size: 8rem;
+  font-weight: 600;
+  color: var(--pr-text);
+}
+
+.loan-type,
+.pr-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  background-color: var(--pr-info-bg);
+  color: var(--pr-info);
+  border: 1px solid color-mix(in oklab, var(--pr-info) 25%, transparent);
+  margin-block-end: 0.375rem;
+}
+
+.pr-status-pill--success {
+  background-color: var(--pr-success-bg);
+  color: var(--pr-success);
+  border-color: color-mix(in oklab, var(--pr-success) 25%, transparent);
+}
+
+.pr-status-pill--danger {
+  background-color: var(--pr-danger-bg);
+  color: var(--pr-danger);
+  border-color: color-mix(in oklab, var(--pr-danger) 25%, transparent);
+}
+
+.pr-status-pill--neutral {
+  background-color: var(--pr-neutral-bg);
+  color: var(--pr-neutral);
+  border-color: color-mix(in oklab, var(--pr-neutral) 25%, transparent);
+}
+
+.pr-status-pill--warning {
+  background-color: var(--pr-warning-bg);
+  color: var(--pr-warning);
+  border-color: color-mix(in oklab, var(--pr-warning) 25%, transparent);
+}
+
+/* Native <progress> styled per Modern Web Guidance (separate vendor pseudo-elements) */
+progress.pr-progress {
+  appearance: none;
+  border: 0 solid;
+  border-radius: 1e5px;
+  overflow: clip;
+  display: block;
+  inline-size: 100%;
+  block-size: 0.5rem;
+  margin-block: 0.625rem;
+  background: var(--pr-border-subtle);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+progress.pr-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress.pr-progress::-webkit-progress-value {
+  background: var(--pr-brand);
+  border-radius: 1e5px;
+  transition: inline-size 250ms ease-out;
+}
+
+progress.pr-progress::-moz-progress-bar {
+  background: var(--pr-brand);
+  border-radius: 1e5px;
+  transition: inline-size 250ms ease-out;
+}
+
+.pr-attachment-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-block: 0.5rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--pr-border);
+  border-radius: var(--pr-radius-sm);
+  background-color: var(--pr-surface-subtle);
+  color: var(--pr-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.pr-attachment-link:hover {
+  background-color: var(--pr-surface-hover);
+  border-color: var(--pr-text-muted);
+  color: var(--pr-text);
+}
+
+/* ==========================================================================
+   Detail Modals, Installments, Comments & Highlights
+   ========================================================================== */
+
+.pr-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.875rem 1.25rem;
+  margin-block: 1rem 1.25rem;
+}
+
+.pr-detail-grid__item--full {
+  grid-column: 1 / -1;
+}
+
+.pr-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.75rem;
+  margin-block: 0.75rem 1rem;
+  padding: 0.75rem 1rem;
+  background-color: var(--pr-surface-subtle);
+  border: 1px solid var(--pr-border-subtle);
+  border-radius: var(--pr-radius-sm);
+}
+
+.pr-summary-strip__label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--pr-text-muted);
+}
+
+.pr-summary-strip__value {
+  display: block;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--pr-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-icon-success {
+  color: var(--pr-success);
+  font-size: 1.25rem;
+  vertical-align: middle;
+}
+
+.toggle-highlight {
+  background-color: hsl(48 96% 85%);
+  transition: background-color 0.5s ease;
+}
+
+.enlargeImageContainer {
+  position: absolute;
+  left: -300px;
+  top: 100px;
+  height: 200px;
+  width: 200px;
+}
+
+.pr-comment-avatar {
+  inline-size: 1.5em;
+  block-size: 1.5em;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.oh-tabs__movable-title:hover {
+  border: 1px solid var(--pr-border) !important;
+}
+
+/* ==========================================================================
+   Individual Payslip & California Paycheck Review
+   ========================================================================== */
+
+.oh-payslip {
+  background-color: var(--pr-surface);
+  border-radius: var(--pr-radius);
+  box-shadow: var(--pr-shadow-sm);
+}
+
+.oh-payslip__netpay {
+  border-radius: var(--pr-radius);
+  border: 1px solid var(--pr-border);
+  background-color: var(--pr-surface);
+  text-align: start;
+}
+
+.pr-netpay-card {
+  border-radius: 8px;
+  background: var(--pr-success-bg);
+  border-inline-start: 4px solid var(--pr-success);
+  padding: 0.875rem 1rem;
+  margin-block-end: 0.75rem;
+}
+
+.pr-kv-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0.25rem 0.25rem 0;
+  align-items: baseline;
+}
+
+.pr-kv-list dt {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--pr-text-muted);
+}
+
+.pr-kv-list dd {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--pr-text);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-kv-note {
+  grid-column: 1 / -1;
+  margin: -0.25rem 0 0.25rem;
+  font-size: 0.75rem;
+  color: var(--pr-text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.pr-kv-note ion-icon {
+  color: var(--pr-info);
+  flex-shrink: 0;
+}
+
+.pr-th-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.pr-payslip-row--muted {
+  color: var(--pr-text-muted);
+}
+
+.pr-review-page {
+  margin-block: 1.25rem;
+}
+
+.pr-review-page .oh-card {
+  border-radius: var(--pr-radius);
+  border: 1px solid var(--pr-border-subtle);
+  box-shadow: var(--pr-shadow-sm);
+}
+
+.pr-review-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding-block-end: 1rem;
+  margin-block-end: 1rem;
+  border-bottom: 1px solid var(--pr-border-subtle);
+}
+
+.pr-review-header h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: var(--pr-text);
+}
+
+.pr-review-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  font-size: 0.9375rem;
+  color: var(--pr-text-muted);
+  margin: 0;
+}
+
+.pr-status-banner {
+  padding: 0.75rem 1rem;
+  border-radius: var(--pr-radius-sm);
+  background-color: var(--pr-success-bg);
+  border-inline-start: 4px solid var(--pr-success);
+  color: var(--pr-text);
+  font-weight: 500;
+  margin-block-end: 1rem;
+}
+
+.pr-alert-banner {
+  padding: 0.75rem 1rem;
+  border-radius: var(--pr-radius-sm);
+  background-color: var(--pr-danger-bg);
+  border-inline-start: 4px solid var(--pr-danger);
+  color: var(--pr-danger);
+  font-weight: 600;
+  margin-block: 1rem;
+}
+
+.pr-review-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem 1.25rem;
+  margin-block: 1rem 1.25rem;
+}
+
+.pr-form-field label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--pr-text);
+  margin-block-end: 0.35rem;
+}
+
+.pr-form-field input:not([type="checkbox"]),
+.pr-form-field select,
+.pr-form-field textarea {
+  width: 100%;
+  min-block-size: 2.375rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--pr-border);
+  border-radius: var(--pr-radius-sm);
+  background-color: var(--pr-surface);
+  color: var(--pr-text);
+}
+
+.pr-calc-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0;
+  margin: 0.75rem 0 1.25rem;
+  border: 1px solid var(--pr-border-subtle);
+  border-radius: var(--pr-radius-sm);
+  overflow: hidden;
+  background-color: var(--pr-surface);
+}
+
+.pr-calc-summary dt,
+.pr-calc-summary dd {
+  margin: 0;
+  padding: 0.6rem 0.875rem;
+  border-bottom: 1px solid var(--pr-border-subtle);
+}
+
+.pr-calc-summary dt {
+  font-weight: 500;
+  color: var(--pr-text-muted);
+}
+
+.pr-calc-summary dd {
+  font-weight: 700;
+  color: var(--pr-text);
+  text-align: end;
+}
+
+.pr-calc-summary dt:last-of-type,
+.pr-calc-summary dd:last-of-type {
+  border-bottom: none;
+  background-color: var(--pr-surface-subtle);
+  color: var(--pr-text);
+}
+
+/* ==========================================================================
+   Accessibility Preferences (Reduced Motion & Forced Colors)
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  a.oh-card-dashboard,
+  .pr-filter-chip,
+  .pr-dashboard-list__item,
+  .pr-chart-nav-btn,
+  .oh-kanban-card,
+  .oh-faq-card,
+  .pr-inline-select,
+  .pr-attachment-link,
+  progress.pr-progress::-webkit-progress-value,
+  progress.pr-progress::-moz-progress-bar {
+    transition: none;
+  }
+
+  a.oh-card-dashboard:hover,
+  .pr-filter-chip:active {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .pr-filter-chip,
+  .loan-type,
+  .pr-status-pill,
+  .pr-attachment-link,
+  progress.pr-progress,
+  a.oh-card-dashboard {
+    border: 1px solid CanvasText;
+  }
+
+  .oh-wrapper :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+  .oh-modal :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+  .pr-review-page :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

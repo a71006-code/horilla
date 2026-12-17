@@ -1,6 +1,9 @@
 {% load i18n %}
 <div class="oh-modal__dialog-header">
-    <button type="button" class="oh-modal__close" aria-label="Close">
+    <h2 class="oh-modal__dialog-title" id="reimbursementFormModalLabel">
+        {% if form.instance.id %}{% trans "Update Reimbursement" %}{% else %}{% trans "Create Reimbursement" %}{% endif %}
+    </h2>
+    <button type="button" class="oh-modal__close" aria-label="{% trans 'Close' %}">
         <ion-icon name="close-outline"></ion-icon>
     </button>
 </div>

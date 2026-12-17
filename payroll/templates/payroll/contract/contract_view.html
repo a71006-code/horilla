@@ -1,4 +1,8 @@
-{% extends 'index.html' %} {% block content %} {% load static %} {% load i18n %}
+{% extends 'index.html' %} {% load static %} {% load i18n %}
+{% block styles %}
+<link rel="stylesheet" href="{% static 'payroll/payroll.css' %}" />
+{% endblock styles %}
+{% block content %}
 <main :class="sidebarOpen ? 'oh-main__sidebar-visible' : ''">
     <section class="oh-wrapper oh-main__topbar" x-data="{searchShow: false}">
         <div class="oh-main__titlebar oh-main__titlebar--left">
@@ -45,9 +49,9 @@
                 </div>
                 <div class="oh-dropdown" x-data="{open: false}">
                     <button
+                        type="button"
                         class="oh-btn ml-2"
                         @click="open = !open"
-                        onclick="event.preventDefault()"
                     >
                         <ion-icon name="filter" class="mr-1"></ion-icon>
 						{% trans "Filter" %}
@@ -64,16 +68,16 @@
                 </div>
                 <div class="oh-dropdown" x-data="{open: false}">
                     <button
+                        type="button"
                         class="oh-btn ml-2"
                         @click="open = !open"
-                        onclick="event.preventDefault()"
                     >
                         <ion-icon
                             name="library-outline"
                             class="mr-1"
                         ></ion-icon>
                         {% trans "Group By" %}
-                        <div id="filterCount"></div>
+                        <div id="groupByCount"></div>
                     </button>
                     <div
                         class="oh-dropdown__menu oh-dropdown__menu--right oh-dropdown__filter p-4"
@@ -94,10 +98,9 @@
                                 <div class="col-sm-12 col-md-12 col-lg-6">
                                     <div class="oh-input-group">
                                         <select
-                                            class="oh-select mt-1 w-100"
+                                            class="oh-select mt-1 w-100 select2-selection select2-selection--single"
                                             id="id_field"
                                             name="field"
-                                            class="select2-selection select2-selection--single"
                                         >
                                             {% for field in gp_fields %}
                                             <option value="{{ field.0 }}">
@@ -116,6 +119,7 @@
             <div class="oh-btn-group ml-2">
                 <div class="oh-dropdown" x-data="{open: false}">
                     <button
+                        type="button"
                         class="oh-btn oh-btn--dropdown"
                         @click="open = !open"
                         @click.outside="open = false"
@@ -147,7 +151,7 @@
                                     <a class="oh-dropdown__link"
                                         >{% trans "Bulk Status Update" %}</a
                                     >
-                                    <select name="update_selected" class="oh-select">
+                                    <select name="update_selected" class="oh-select" aria-label="{% trans 'Bulk status update' %}">
                                         <option value="">------</option>
                                         <option value="draft">{% trans "Draft" %}</option>
                                         <option value="active">{% trans "Active" %}</option>
@@ -193,51 +197,39 @@
     >
         {% trans "Selected Employees" %}
     </div>
-    <div class="d-flex flex-row-reverse oh-wrapper mb-2">
-        <span
-            class="me-3"
+    <div class="pr-quick-filters oh-wrapper">
+        <button
+            type="button"
+            class="pr-filter-chip"
             onclick="$('[name=contract_status]').val('terminated'); $('[name=contract_status]').first().change(); $('.filterButton').click()"
-            style="cursor: pointer"
         >
-            <span
-                class="oh-dot oh-dot--small me-1"
-                style="background-color: black"
-            ></span>
+            <span class="pr-dot pr-dot--dark" aria-hidden="true"></span>
             {% trans "Terminated" %}
-        </span>
-        <span
-            class="me-3"
+        </button>
+        <button
+            type="button"
+            class="pr-filter-chip"
             onclick="$('[name=contract_status]').val('expired'); $('[name=contract_status]').first().change(); $('.filterButton').click()"
-            style="cursor: pointer"
         >
-            <span
-                class="oh-dot oh-dot--small me-1"
-                style="background-color: red"
-            ></span>
+            <span class="pr-dot pr-dot--danger" aria-hidden="true"></span>
             {% trans "Expired" %}
-        </span>
-        <span
-            class="me-3"
+        </button>
+        <button
+            type="button"
+            class="pr-filter-chip"
             onclick="$('[name=contract_status]').val('draft'); $('[name=contract_status]').first().change(); $('.filterButton').click()"
-            style="cursor: pointer"
         >
-            <span
-                class="oh-dot oh-dot--small me-1"
-                style="background-color: rgba(128, 128, 128, 0.482)"
-            ></span>
+            <span class="pr-dot pr-dot--neutral" aria-hidden="true"></span>
             {% trans "Draft" %}
-        </span>
-        <span
-            class="me-3"
+        </button>
+        <button
+            type="button"
+            class="pr-filter-chip"
             onclick="$('[name=contract_status]').val('active'); $('[name=contract_status]').first().change(); $('.filterButton').click()"
-            style="cursor: pointer"
         >
-            <span
-                class="oh-dot oh-dot--small me-1"
-                style="background-color: yellowgreen"
-            ></span>
+            <span class="pr-dot pr-dot--success" aria-hidden="true"></span>
             {% trans "Active" %}
-        </span>
+        </button>
     </div>
     <div class="oh-wrapper oh-tabs">
         <div class="oh-tabs__content oh-tabs__content--active">
@@ -278,12 +270,15 @@
 </main>
 <script>
     function updateBulkStatus(element){
-        status = element.val();
-        selectedContracts = $(".all-contract-row:checked");
-        ids = [];
-        $.each(selectedContracts, function (indexInArray, valueOfElement) {
+        var status = element.val();
+        var selectedContracts = $(".all-contract-row:checked");
+        var ids = [];
+        $.each(selectedContracts, function (_indexInArray, valueOfElement) {
             ids.push($(valueOfElement).val());
         });
+        if (!status || ids.length === 0) {
+            return;
+        }
 
         $.ajax({
             type: "post",
@@ -293,11 +288,8 @@
               ids: JSON.stringify(ids),
               status: status,
             },
-            success: function (response) {
+            success: function () {
                     window.location.reload()
-            },
-            error: function (response) {
-                console.log("An error occurred")
             }
         })
     }

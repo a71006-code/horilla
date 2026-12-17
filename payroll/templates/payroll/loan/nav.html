@@ -1,41 +1,40 @@
 {% load i18n %}
-<section
-    class="oh-wrapper oh-main__topbar"
-    style="padding-bottom: 1rem; padding-top: 40px"
->
-    <div
-        class="oh-main__titlebar oh-main__titlebar--left oh-d-flex-column--resp oh-mb-3--small"
-    >
+<section class="oh-wrapper oh-main__topbar" x-data="{searchShow: false}">
+    <div class="oh-main__titlebar oh-main__titlebar--left oh-d-flex-column--resp oh-mb-3--small">
         <h1 class="oh-main__titlebar-title fw-bold">
             {% trans 'Loan / Advanced Salary' %}
         </h1>
+        <a
+            class="oh-main__titlebar-search-toggle"
+            role="button"
+            aria-label="{% trans 'Toggle Search' %}"
+            @click="searchShow = !searchShow"
+        >
+            <ion-icon name="search-outline" class="oh-main__titlebar-serach-icon"></ion-icon>
+        </a>
     </div>
 
     <form
         hx-get="{% url 'search-loan' %}"
         hx-target="#loanContainer"
-        onsubmit="event.stopPropagation()"
+        onsubmit="event.stopPropagation(); event.preventDefault();"
     >
-        <div
-            class="oh-main__titlebar oh-main__titlebar--right oh-d-flex-column--resp oh-mb-3--small"
-        >
+        <div class="oh-main__titlebar oh-main__titlebar--right oh-d-flex-column--resp oh-mb-3--small">
             {% if records %}
-            <div class="oh-input-group oh-input__search-group mr-4">
+            <div class="oh-input-group oh-input__search-group mr-4" :class="searchShow ? 'oh-input__search-group--show' : ''">
                 <ion-icon
                     name="search-outline"
                     class="oh-input-group__icon oh-input-group__icon--left md hydrated"
-                    role="img"
-                    aria-label="search outline"
+                    aria-hidden="true"
                 ></ion-icon>
                 <input
                     type="text"
                     id="pipelineSearch"
-                    placeholder="Search"
-                    style="margin-right: 10px"
+                    placeholder="{% trans 'Search' %}"
                     onkeyup="$('.filterButton').click()"
                     name="search"
                     class="oh-input oh-input__icon mr-3"
-                    aria-label="Search Input"
+                    aria-label="{% trans 'Search Input' %}"
                 />
             </div>
             <input
@@ -71,18 +70,16 @@
             {% include 'payroll/loan/filter.html' %} {% endif %}
             {% if perms.payroll.add_loanaccount %}
             <div class="oh-main__titlebar-button-container">
-                <div class="oh-main__titlebar-button-container">
-                    <a
-                        hx-get="{% url 'create-loan' %}"
-                        hx-target="#objectCreateModalTarget"
-                        data-toggle="oh-modal-toggle"
-                        data-target="#objectCreateModal"
-                        class="oh-btn oh-btn--secondary"
-                    >
-                        <ion-icon name="add-outline"></ion-icon>
-                        {% trans 'Create' %}
-                    </a>
-                </div>
+                <a
+                    hx-get="{% url 'create-loan' %}"
+                    hx-target="#objectCreateModalTarget"
+                    data-toggle="oh-modal-toggle"
+                    data-target="#objectCreateModal"
+                    class="oh-btn oh-btn--secondary"
+                >
+                    <ion-icon name="add-outline"></ion-icon>
+                    {% trans 'Create' %}
+                </a>
             </div>
             {% endif %}
         </div>

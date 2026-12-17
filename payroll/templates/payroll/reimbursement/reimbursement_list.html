@@ -1,39 +1,29 @@
 {% load i18n %} {% load static horillafilters %}{% include "filter_tags.html" %}
-<div class="d-flex flex-row-reverse oh-wrapper mb-2">
-    <span
-        class="me-3"
-        onclick="$('[name=status]').val('rejected').change();  $('.filterButton').click()"
-        style="cursor: pointer; margin-right: 15px"
+<div class="pr-quick-filters oh-wrapper mb-2">
+    <button
+        type="button"
+        class="pr-filter-chip"
+        onclick="$('[name=status]').val('rejected').change(); $('.filterButton').click()"
     >
-        <span
-            class="oh-dot oh-dot--small me-1"
-            style="background-color: red"
-        ></span>
+        <span class="pr-dot pr-dot--danger"></span>
         {% trans "Rejected" %}
-    </span>
-    <span
-        class="me-3"
-        onclick="$('[name=status]').val('approved').change();$('.filterButton').click()"
-        style="cursor: pointer; margin-right: 15px"
+    </button>
+    <button
+        type="button"
+        class="pr-filter-chip"
+        onclick="$('[name=status]').val('approved').change(); $('.filterButton').click()"
     >
-        <span
-            class="oh-dot oh-dot--small me-1"
-            style="background-color: yellowgreen"
-        ></span>
+        <span class="pr-dot pr-dot--success"></span>
         {% trans "Approved" %}
-    </span>
-    <span
-        class="me-3"
+    </button>
+    <button
+        type="button"
+        class="pr-filter-chip"
         onclick="$('[name=status]').val('requested').change(); $('.filterButton').click()"
-        style="cursor: pointer; margin-right: 15px"
     >
-        <span
-            class="oh-dot oh-dot--small me-1"
-            style="background-color: rgba(128, 128, 128, 0.482)"
-        ></span>
+        <span class="pr-dot pr-dot--neutral"></span>
         {% trans "Requested" %}
-    </span>
-
+    </button>
 </div>
 
 <div class="oh-tabs oh-wrapper">
@@ -149,7 +139,7 @@
                                                         <img
                                                         src="{{req.employee_id.get_avatar}}"
                                                         class="oh-profile__image"
-                                                        alt=""
+                                                        alt="{{ req.employee_id }}"
                                                         />
                                                     </div>
                                                     <span class="oh-profile__name oh-text--dark">{{req.employee_id}}</span>
@@ -160,11 +150,11 @@
                                         <div data-cell-index="2" class="oh-sticky-table__td">
                                         {{req.title|truncatechars:20 }}
                                         </div>
-                                        <div data-cell-index="3" class="oh-sticky-table__td">
-                                        {{req.amount}}
+                                        <div data-cell-index="3" class="oh-sticky-table__td pr-num">
+                                        {{ req.amount|floatformat:2|currency_symbol_position }}
                                         </div>
                                         <div data-cell-index="4" class="oh-sticky-table__td">
-                                        {{req.get_status_display}}
+                                        <span class="pr-status-pill {% if req.status == 'approved' %}pr-status-pill--success{% elif req.status == 'rejected' %}pr-status-pill--danger{% else %}pr-status-pill--neutral{% endif %}">{{req.get_status_display}}</span>
                                         </div>
                                         <div data-cell-index="5" class="oh-sticky-table__td">
                                         {{req.description}}
@@ -172,13 +162,13 @@
                                         <div class="oh-sticky-table__td" onclick="event.stopPropagation();">
                                             {% if perms.payroll.view_reimbursementrequestcomment or request.user == req.employee_id.employee_user_id %}
                                                 <button type="button" hx-get="{% url 'payroll-request-view-comment' req.id %}" hx-target="#commentContainer"
-                                                        data-target = '#activitySidebar' title="View Comment"  class="oh-btn oh-btn--light oh-activity-sidebar__open w-100" style="flex: 1 0 auto; width:20px;height: 40.68px; padding: 0;" onclick="event.stopPropagation()">
+                                                        data-target='#activitySidebar' title="{% trans 'View Comment' %}" aria-label="{% trans 'View Comment' %}" class="oh-btn oh-btn--light oh-activity-sidebar__open w-100" onclick="event.stopPropagation()">
                                                         <ion-icon name="newspaper-outline" role="img" class="md hydrated" aria-label="newspaper outline"></ion-icon>
                                                 </button>
                                             {% endif %}
                                         </div>
                                         <div class="oh-sticky-table__td" onclick="event.stopPropagation()">
-                                            <div class="oh-btn-group"  >
+                                            <div class="oh-btn-group">
                                                 {% if perms.payroll.change_reimbursement or request.user == req.employee_id.employee_user_id %}
                                                     {% if req.status == 'requested' %}
                                                         <a
@@ -189,12 +179,16 @@
                                                             data-target="#objectCreateModal"
                                                             class="oh-btn oh-btn--light-bkg w-100"
                                                             title="{% trans 'Edit' %}"
+                                                            aria-label="{% trans 'Edit' %}"
                                                         >
                                                         <ion-icon name="create-outline"></ion-icon>
                                                         </a>
                                                     {% else %}
                                                         <button
+                                                            type="button"
                                                             class="oh-btn oh-btn--light-bkg w-100"
+                                                            title="{% trans 'Edit' %}"
+                                                            aria-label="{% trans 'Edit' %}"
                                                             disabled
                                                         >
                                                             <ion-icon name="create-outline"></ion-icon>
@@ -203,7 +197,7 @@
                                                 {% endif %}
                                                 {% if perms.payroll.delete_reimbursement %}
                                                     <a href="{% url "delete-reimbursement" %}?ids={{req.id}}" onclick="event.stopPropagation();return confirm('Do you want to delete this record?')"
-                                                        class='w-100 oh-btn oh-btn--danger-outline oh-btn--light-bkg' title='{% trans "Delete" %}'>
+                                                        class='w-100 oh-btn oh-btn--danger-outline oh-btn--light-bkg' title='{% trans "Delete" %}' aria-label='{% trans "Delete" %}'>
 
                                                         <ion-icon name="trash-outline"></ion-icon>
                                                     </a>
@@ -221,29 +215,31 @@
                                                         {% if req.status == 'requested' %}
                                                             <button
                                                                 type="button"
-                                                                onclick="reimbursementConfirm('Do You really want to approve the request?','#requestCard{{ req.id }}',true);$('#requestCard{{ req.id }} [name=status]').val('approved')"
+                                                                onclick="$('#requestCard{{ req.id }} [name=status]').val('approved');reimbursementConfirm('{% trans 'Do you really want to approve the request?' %}','#requestCard{{ req.id }}',true,event)"
                                                                 class='oh-btn oh-btn--success w-100'
                                                                 title="{% trans 'Approve' %}"
+                                                                aria-label="{% trans 'Approve' %}"
                                                             >
                                                                 <ion-icon class="me-1" name="checkmark-outline"></ion-icon>
                                                             </button>
 
                                                         {% else %}
-                                                            <button class='oh-btn oh-btn--success w-100' disabled onclick="event.preventDefault();">
+                                                            <button type="button" class='oh-btn oh-btn--success w-100' title="{% trans 'Approve' %}" aria-label="{% trans 'Approve' %}" disabled onclick="event.preventDefault();">
                                                                 <ion-icon class="me-1" name="checkmark-outline"></ion-icon>
                                                             </button>
                                                         {% endif %}
                                                         {% if req.status != 'rejected' %}
                                                             <button
                                                                 type="button"
-                                                                onclick="event.preventDefault();$('#requestCard{{ req.id }} [name=amount]').attr('required',false);reimbursementConfirm('Do You really want to reject the request?','#requestCard{{ req.id }}');$('#requestCard{{ req.id }} [name=status]').val('canceled')"
+                                                                onclick="event.preventDefault();$('#requestCard{{ req.id }} [name=amount]').attr('required',false);$('#requestCard{{ req.id }} [name=status]').val('canceled');reimbursementConfirm('{% trans 'Do you really want to reject the request?' %}','#requestCard{{ req.id }}',false,event)"
                                                                 class="oh-btn oh-btn--danger w-100"
                                                                 title="{% trans 'Reject' %}"
+                                                                aria-label="{% trans 'Reject' %}"
                                                             >
                                                                 <ion-icon class="me-1" name="close-circle-outline"></ion-icon>
                                                             </button>
                                                         {% else %}
-                                                            <button class="oh-btn oh-btn--danger w-100" disabled onclick="event.preventDefault();">
+                                                            <button type="button" class="oh-btn oh-btn--danger w-100" title="{% trans 'Reject' %}" aria-label="{% trans 'Reject' %}" disabled onclick="event.preventDefault();">
                                                                 <ion-icon class="me-1" name="close-circle-outline"></ion-icon>
                                                             </button>
                                                         {% endif %}
@@ -293,7 +289,7 @@
 
                                     <input
                                         type="number"
-                                        name="page"
+                                        name="rpage"
                                         class="oh-pagination__input"
                                         value="{{ reimbursements.number }}"
                                         hx-get="{% url 'search-reimbursement' %}?{{ pd }}"
@@ -357,13 +353,13 @@
                 </div>
             {% else %}
                 <!-- start of empty page -->
-                <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%;" >
+                <div class="pr-empty-compact">
                     <img
-                    style="width: 150px; height: 150px"
                     src="{% static 'images/ui/no-results.png' %}"
-                    class="oh-404__image mb-4"
+                    class="pr-empty-compact__img"
+                    alt=""
                     />
-                    <h5 class="oh-404__subtitle">
+                    <h5 class="oh-404__subtitle pr-empty-compact__text">
                     {% trans "No search result found!" %}
                     </h5>
                 </div>
@@ -475,7 +471,7 @@
                                                             <img
                                                                 src="{{req.employee_id.get_avatar}}"
                                                                 class="oh-profile__image"
-                                                                alt=""
+                                                                alt="{{ req.employee_id }}"
                                                             />
                                                         </div>
                                                         <span class="oh-profile__name oh-text--dark">{{req.employee_id}}</span>
@@ -488,23 +484,23 @@
                                             </div>
                                             <div data-cell-index="13" class="oh-sticky-table__td" onclick="event.stopPropagation()">
                                                 <input type="number" required
-                                                default="0" min="0" placeholder="Amount"
+                                                min="0" placeholder="{% trans 'Amount' %}"
                                                 onchange="inputAmount($(this))"
                                                 onkeyup="inputAmount($(this))"
-                                                name="reqAmount" class="w-75"{% if req.status != "requested" %}disabled{% endif %} {% if req.amount %}
+                                                name="reqAmount" class="oh-input w-75"{% if req.status != "requested" %} disabled{% endif %} {% if req.amount %}
                                                 value="{{req.amount}}"{% endif %} />
                                             </div>
                                             <div data-cell-index="14" class="oh-sticky-table__td">
                                                 {{req.leave_type_id}}
                                             </div>
-                                            <div data-cell-index="15" class="oh-sticky-table__td">
+                                            <div data-cell-index="15" class="oh-sticky-table__td pr-num">
                                                 {{req.ad_to_encash}}
                                             </div>
-                                            <div data-cell-index="16" class="oh-sticky-table__td">
+                                            <div data-cell-index="16" class="oh-sticky-table__td pr-num">
                                                 {{req.cfd_to_encash}}
                                             </div>
                                             <div data-cell-index="17" class="oh-sticky-table__td">
-                                                {{req.get_status_display}}
+                                                <span class="pr-status-pill {% if req.status == 'approved' %}pr-status-pill--success{% elif req.status == 'rejected' %}pr-status-pill--danger{% else %}pr-status-pill--neutral{% endif %}">{{req.get_status_display}}</span>
                                             </div>
                                             <div data-cell-index="18" class="oh-sticky-table__td">
                                                 {{req.description}}
@@ -512,7 +508,7 @@
                                             <div class="oh-sticky-table__td" onclick="event.stopPropagation();">
                                                 {% if perms.payroll.view_reimbursementrequestcomment or request.user == req.employee_id.employee_user_id %}
                                                     <button type="button" hx-get="{% url 'payroll-request-view-comment' req.id %}" hx-target="#commentContainer"
-                                                            data-target = '#activitySidebar' title="View Comment"  class="oh-btn oh-btn--light oh-activity-sidebar__open w-100" style="flex: 1 0 auto; width:20px;height: 40.68px; padding: 0;" onclick="event.stopPropagation()">
+                                                            data-target='#activitySidebar' title="{% trans 'View Comment' %}" aria-label="{% trans 'View Comment' %}" class="oh-btn oh-btn--light oh-activity-sidebar__open w-100" onclick="event.stopPropagation()">
                                                             <ion-icon name="newspaper-outline" role="img" class="md hydrated" aria-label="newspaper outline"></ion-icon>
                                                     </button>
                                                 {% endif %}
@@ -530,12 +526,16 @@
                                                                 data-target="#objectCreateModal"
                                                                 class="oh-btn oh-btn--light-bkg w-100"
                                                                 title="{% trans 'Edit' %}"
+                                                                aria-label="{% trans 'Edit' %}"
                                                             >
                                                             <ion-icon name="create-outline"></ion-icon>
                                                             </a>
                                                         {% else %}
                                                             <button
+                                                                type="button"
                                                                 class="oh-btn oh-btn--light-bkg w-100"
+                                                                title="{% trans 'Edit' %}"
+                                                                aria-label="{% trans 'Edit' %}"
                                                                 disabled
                                                             >
                                                                 <ion-icon name="create-outline"></ion-icon>
@@ -544,7 +544,7 @@
                                                     {% endif %}
                                                     {% if perms.payroll.delete_reimbursement %}
                                                         <a href="{% url "delete-reimbursement" %}?ids={{req.id}}" onclick="return confirm('Do you want to delete this record?')"
-                                                            class='w-100 oh-btn oh-btn--danger-outline oh-btn--light-bkg' title='{% trans "Delete" %}'>
+                                                            class='w-100 oh-btn oh-btn--danger-outline oh-btn--light-bkg' title='{% trans "Delete" %}' aria-label='{% trans "Delete" %}'>
 
                                                             <ion-icon name="trash-outline"></ion-icon>
                                                         </a>
@@ -555,17 +555,17 @@
                                                 <div class="oh-sticky-table__td oh-sticky-table__right" onclick="event.stopPropagation()">
                                                     <form
                                                         action="{% url 'approve-reimbursements' %}"
-
                                                     >
                                                         <input type="hidden" name="ids" value="{{ req.id }}" />
                                                         <input type="hidden" name="status" />
-                                                        <input type="hidden" name="amount" default="0" min="0" />
+                                                        <input type="hidden" name="amount" min="0" />
                                                         <div class="oh-btn-group" onclick="event.stopPropagation()">
                                                             {% if req.status == 'requested' %}
                                                                 <button
                                                                     type="button"
                                                                     title="{% trans 'Approve' %}"
-                                                                    onclick="reimbursementConfirm('Do You really want to approve the request?','#requestCard{{ req.id }}',true);$('#requestCard{{ req.id }} [name=status]').val('approved')"
+                                                                    aria-label="{% trans 'Approve' %}"
+                                                                    onclick="$('#requestCard{{ req.id }} [name=status]').val('approved');reimbursementConfirm('{% trans 'Do you really want to approve the request?' %}','#requestCard{{ req.id }}',true,event)"
                                                                     class="oh-btn oh-btn--success w-100"
                                                                 >
                                                                     <ion-icon class="me-1" name="checkmark-outline"></ion-icon>
@@ -574,6 +574,8 @@
                                                                 <button
                                                                     type="button"
                                                                     title="{% trans 'Approve' %}"
+                                                                    aria-label="{% trans 'Approve' %}"
+                                                                    disabled
                                                                     class="oh-btn oh-btn--success oh-btn--disabled w-100"
                                                                 >
                                                                     <ion-icon class="me-1" name="checkmark-outline"></ion-icon>
@@ -583,13 +585,14 @@
                                                                 <button
                                                                     type="button"
                                                                     title="{% trans 'Reject' %}"
-                                                                    onclick="$('#requestCard{{ req.id }} [name=amount]').attr('required',false);reimbursementConfirm('Do You really want to reject the request?','#requestCard{{ req.id }}');$('#requestCard{{ req.id }} [name=status]').val('canceled')"
+                                                                    aria-label="{% trans 'Reject' %}"
+                                                                    onclick="$('#requestCard{{ req.id }} [name=amount]').attr('required',false);$('#requestCard{{ req.id }} [name=status]').val('canceled');reimbursementConfirm('{% trans 'Do you really want to reject the request?' %}','#requestCard{{ req.id }}',false,event)"
                                                                     class="oh-btn oh-btn--danger w-100"
                                                                 >
                                                                     <ion-icon class="me-1" name="close-circle-outline"></ion-icon>
                                                                 </button>
                                                             {% else %}
-                                                                <button class="oh-btn oh-btn--danger w-100" disabled onclick="event.preventDefault();">
+                                                                <button type="button" class="oh-btn oh-btn--danger w-100" title="{% trans 'Reject' %}" aria-label="{% trans 'Reject' %}" disabled onclick="event.preventDefault();">
                                                                     <ion-icon class="me-1" name="close-circle-outline"></ion-icon>
                                                                 </button>
                                                             {% endif %}
@@ -628,7 +631,7 @@
 
                                     <input
                                         type="number"
-                                        name="page"
+                                        name="lpage"
                                         class="oh-pagination__input"
                                         value="{{ leave_encashments.number }}"
                                         hx-get="{% url 'search-reimbursement' %}?{{ pd }}"
@@ -692,13 +695,13 @@
                 </div>
             {% else %}
                 <!-- start of empty page -->
-                <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%;" >
+                <div class="pr-empty-compact">
                     <img
-                    style="width: 150px; height: 150px"
                     src="{% static 'images/ui/no-results.png' %}"
-                    class="oh-404__image mb-4"
+                    class="pr-empty-compact__img"
+                    alt=""
                     />
-                    <h5 class="oh-404__subtitle">
+                    <h5 class="oh-404__subtitle pr-empty-compact__text">
                     {% trans "No search result found!" %}
                     </h5>
                 </div>
@@ -808,7 +811,7 @@
                                                             <img
                                                                 src="{{req.employee_id.get_avatar}}"
                                                                 class="oh-profile__image"
-                                                                alt=""
+                                                                alt="{{ req.employee_id }}"
                                                             />
                                                         </div>
                                                         <span class="oh-profile__name oh-text--dark">{{req.employee_id}}</span>
@@ -821,17 +824,17 @@
                                             </div>
                                             <div onclick="event.stopPropagation()" data-cell-index="23" class="oh-sticky-table__td">
                                                 <input type="number" required
-                                                default="0" min="0" placeholder="Amount"
+                                                min="0" placeholder="{% trans 'Amount' %}"
                                                 onchange="inputAmount($(this))"
                                                 onkeyup="inputAmount($(this))"
-                                                name="reqAmount" class="w-75"{% if req.status != "requested" %}disabled{% endif %} {% if req.amount %}
+                                                name="reqAmount" class="oh-input w-75"{% if req.status != "requested" %} disabled{% endif %} {% if req.amount %}
                                                 value="{{req.amount}}"{% endif %} />
                                             </div>
-                                            <div data-cell-index="24" class="oh-sticky-table__td">
+                                            <div data-cell-index="24" class="oh-sticky-table__td pr-num">
                                                 {{req.bonus_to_encash}}
                                             </div>
                                             <div data-cell-index="25" class="oh-sticky-table__td">
-                                                {{req.get_status_display}}
+                                                <span class="pr-status-pill {% if req.status == 'approved' %}pr-status-pill--success{% elif req.status == 'rejected' %}pr-status-pill--danger{% else %}pr-status-pill--neutral{% endif %}">{{req.get_status_display}}</span>
                                             </div>
                                             <div data-cell-index="26" class="oh-sticky-table__td">
                                                 {{req.description}}
@@ -839,7 +842,7 @@
                                             <div class="oh-sticky-table__td" onclick="event.stopPropagation();">
                                                 {% if perms.payroll.view_reimbursementrequestcomment or request.user == req.employee_id.employee_user_id %}
                                                     <button type="button" hx-get="{% url 'payroll-request-view-comment' req.id %}" hx-target="#commentContainer"
-                                                            data-target = '#activitySidebar' title="View Comment"  class="oh-btn oh-btn--light oh-activity-sidebar__open w-100" style="flex: 1 0 auto; width:20px;height: 40.68px; padding: 0;" onclick="event.stopPropagation()">
+                                                            data-target='#activitySidebar' title="{% trans 'View Comment' %}" aria-label="{% trans 'View Comment' %}" class="oh-btn oh-btn--light oh-activity-sidebar__open w-100" onclick="event.stopPropagation()">
                                                             <ion-icon name="newspaper-outline" role="img" class="md hydrated" aria-label="newspaper outline"></ion-icon>
                                                     </button>
                                                 {% endif %}
@@ -856,12 +859,16 @@
                                                                 data-target="#objectCreateModal"
                                                                 class="oh-btn oh-btn--light-bkg w-100"
                                                                 title="{% trans 'Edit' %}"
+                                                                aria-label="{% trans 'Edit' %}"
                                                             >
                                                             <ion-icon name="create-outline"></ion-icon>
                                                             </a>
                                                         {% else %}
                                                             <button
+                                                                type="button"
                                                                 class="oh-btn oh-btn--light-bkg w-100"
+                                                                title="{% trans 'Edit' %}"
+                                                                aria-label="{% trans 'Edit' %}"
                                                                 disabled
                                                             >
                                                                 <ion-icon name="create-outline"></ion-icon>
@@ -870,7 +877,7 @@
                                                     {% endif %}
                                                     {% if perms.payroll.delete_reimbursement %}
                                                         <a href="{% url "delete-reimbursement" %}?ids={{req.id}}" onclick="return confirm('Do you want to delete this record?')"
-                                                            class='w-100 oh-btn oh-btn--danger-outline oh-btn--light-bkg' title='{% trans "Delete" %}'>
+                                                            class='w-100 oh-btn oh-btn--danger-outline oh-btn--light-bkg' title='{% trans "Delete" %}' aria-label='{% trans "Delete" %}'>
 
                                                             <ion-icon name="trash-outline"></ion-icon>
                                                         </a>
@@ -884,14 +891,15 @@
                                                     >
                                                         <input type="hidden" name="ids" value="{{ req.id }}" />
                                                         <input type="hidden" name="status" />
-                                                        <input type="hidden" name="amount" default="0" min="0" {% if req.status == "approved" %}disabled{% endif %} {% if req.amount %}
+                                                        <input type="hidden" name="amount" min="0" {% if req.status == "approved" %}disabled{% endif %} {% if req.amount %}
                                                         value="{{req.amount}}"{% endif %}/>
                                                         <div class="oh-btn-group" onclick="event.stopPropagation()">
                                                             {% if req.status == 'requested' %}
                                                                 <button
                                                                     type="button"
                                                                     title="{% trans 'Approve' %}"
-                                                                    onclick="reimbursementConfirm('Do You really want to approve the request?','#requestCard{{ req.id }}',true);$('#requestCard{{ req.id }} [name=status]').val('approved')"
+                                                                    aria-label="{% trans 'Approve' %}"
+                                                                    onclick="$('#requestCard{{ req.id }} [name=status]').val('approved');reimbursementConfirm('{% trans 'Do you really want to approve the request?' %}','#requestCard{{ req.id }}',true,event)"
                                                                     class="oh-btn oh-btn--success w-100"
                                                                 >
                                                                     <ion-icon class="me-1" name="checkmark-outline"></ion-icon>
@@ -899,7 +907,9 @@
                                                             {% else %}
                                                                     <button
                                                                         title="{% trans 'Approve' %}"
+                                                                        aria-label="{% trans 'Approve' %}"
                                                                         type="button"
+                                                                        disabled
                                                                         class="oh-btn oh-btn--success oh-btn--disabled w-100"
                                                                     >
                                                                         <ion-icon class="me-1" name="checkmark-outline"></ion-icon>
@@ -908,14 +918,16 @@
                                                             {% if req.status != 'rejected' %}
                                                                 <button
                                                                     type="button"
-                                                                    onclick="$('#requestCard{{ req.id }} [name=amount]').attr('required',false);reimbursementConfirm('Do You really want to reject the request?','#requestCard{{ req.id }}');$('#requestCard{{ req.id }} [name=status]').val('canceled')"
+                                                                    title="{% trans 'Reject' %}"
+                                                                    aria-label="{% trans 'Reject' %}"
+                                                                    onclick="$('#requestCard{{ req.id }} [name=amount]').attr('required',false);$('#requestCard{{ req.id }} [name=status]').val('canceled');reimbursementConfirm('{% trans 'Do you really want to reject the request?' %}','#requestCard{{ req.id }}',false,event)"
                                                                     class="oh-btn oh-btn--danger w-100"
                                                                 >
                                                                 <ion-icon class="me-1" name="close-circle-outline"></ion-icon>
 
                                                                 </button>
                                                             {% else %}
-                                                                <button class="oh-btn oh-btn--danger w-100" disabled onclick="event.preventDefault();">
+                                                                <button type="button" class="oh-btn oh-btn--danger w-100" title="{% trans 'Reject' %}" aria-label="{% trans 'Reject' %}" disabled onclick="event.preventDefault();">
                                                                     <ion-icon class="me-1" name="close-circle-outline"></ion-icon>
                                                                 </button>
                                                             {% endif %}
@@ -953,7 +965,7 @@
 
                                     <input
                                         type="number"
-                                        name="page"
+                                        name="bpage"
                                         class="oh-pagination__input"
                                         value="{{ bonus_encashments.number }}"
                                         hx-get="{% url 'search-reimbursement' %}?{{ pd }}"
@@ -1017,13 +1029,13 @@
                 </div>
             {% else %}
                 <!-- start of empty page -->
-                <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%;" >
+                <div class="pr-empty-compact">
                     <img
-                    style="width: 150px; height: 150px"
                     src="{% static 'images/ui/no-results.png' %}"
-                    class="oh-404__image mb-4"
+                    class="pr-empty-compact__img"
+                    alt=""
                     />
-                    <h5 class="oh-404__subtitle">
+                    <h5 class="oh-404__subtitle pr-empty-compact__text">
                     {% trans "No search result found!" %}
                     </h5>
                 </div>
@@ -1034,49 +1046,14 @@
     </div>
     <!-- end of tabs -->
 
-    <!-- Activty side bar for comment section-->
-
-    <div class="oh-activity-sidebar" id="activitySidebar" style="z-index:1000;">
-
-        <div class="oh-activity-sidebar__body" id="commentContainer">
-        </div>
-    </div>
-
-    <!-- End of Activty side bar for comment section-->
-
-
     <script>
-        function reimbursementConfirm(params, target, approve = false) {
-            Swal.fire({
-                text: params,
-                icon: "question",
-                showCancelButton: true,
-                confirmButtonColor: "#008000",
-                cancelButtonColor: "#d33",
-                confirmButtonText: "Confirm",
-                cancelButtonText: "Close",
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    if (approve) {
-                        $(`${target} [name=amount]`).attr("required", true);
-                    }
-                    $(target + "Button").click();
-                    if (event.target.tagName.toLowerCase() === "form") {
-                        event.target.submit();
-                    } else if (event.target.tagName.toLowerCase() === "a") {
-                        window.location.href = event.target.href;
-                    }
-                } else {
-                }
-            });
-        }
         $(document).ready(function () {
             var activeTab = localStorage.getItem("activeTabReimbursment");
-            if (activeTab != null) {
+            if (activeTab != null && $(activeTab).length) {
                 var tab = $(`[data-target="${activeTab}"]`);
                 var tabContent = $(activeTab);
-                $(tab).addClass( "oh-tabs__tab--active");
-                $(tabContent).addClass( "oh-tabs__content--active");
+                $(tab).addClass("oh-tabs__tab--active");
+                $(tabContent).addClass("oh-tabs__content--active");
             } else {
                 $('[data-target="#reimbursement_tab"]').attr(
                     "class",
@@ -1085,41 +1062,39 @@
                 $("#reimbursement_tab").attr("class", "oh-tabs__content oh-tabs__content--active");
             }
 
-            $(".oh-tabs__tab").click(function (e) {
-                var activeTab = $(this).attr("data-target");
-                $(".oh-tabs__content--active").toggleClass('oh-tabs__content--active');
-                $(".oh-tabs__tab--active").toggleClass('oh-tabs__tab--active');
-                $(`[data-target="${activeTab}"]`).toggleClass("oh-tabs__tab--active");
-                $(activeTab).toggleClass("oh-tabs__content--active");
-                localStorage.setItem("activeTabReimbursment", activeTab);
+            $(".oh-tabs__tab").off("click.prReimbTabs").on("click.prReimbTabs", function () {
+                var nextTab = $(this).attr("data-target");
+                $(".oh-tabs__content--active").removeClass("oh-tabs__content--active");
+                $(".oh-tabs__tab--active").removeClass("oh-tabs__tab--active");
+                $(`[data-target="${nextTab}"]`).addClass("oh-tabs__tab--active");
+                $(nextTab).addClass("oh-tabs__content--active");
+                localStorage.setItem("activeTabReimbursment", nextTab);
             });
         });
-        // toggle colums //
+        // toggle columns //
 
-        //Reiumbursement
-        toggleColumns("reimbursement-table","ReimbursementCells")
-        localStorageReimbursementCells = localStorage.getItem("reimbursement_table")
+        // Reimbursement
+        toggleColumns("reimbursement-table","ReimbursementCells");
+        var localStorageReimbursementCells = localStorage.getItem("reimbursement_table");
         if (!localStorageReimbursementCells) {
-            $("#ReimbursementCells").find("[type=checkbox]").prop("checked",true)
+            $("#ReimbursementCells").find("[type=checkbox]").prop("checked",true);
         }
-        $("[type=checkbox]").change()
+        $("#ReimbursementCells [type=checkbox]").change();
 
-        //Leave encashments
-        toggleColumns("leave-encashment-table","LeaveEncashmentCells")
-        localStorageLeaveEncashmentCells = localStorage.getItem("leave_encashment_table")
-
+        // Leave encashments
+        toggleColumns("leave-encashment-table","LeaveEncashmentCells");
+        var localStorageLeaveEncashmentCells = localStorage.getItem("leave_encashment_table");
         if (!localStorageLeaveEncashmentCells) {
-            $("#LeaveEncashmentCells").find("[type=checkbox]").prop("checked",true)
+            $("#LeaveEncashmentCells").find("[type=checkbox]").prop("checked",true);
         }
-        $("[type=checkbox]").change()
+        $("#LeaveEncashmentCells [type=checkbox]").change();
 
-        //Bonus encashments
-        toggleColumns("bonus-encashment-table","BonusEncashmentCells")
-        localStorageBonusEncashmentCells = localStorage.getItem("bonus_encashment_table")
-
+        // Bonus encashments
+        toggleColumns("bonus-encashment-table","BonusEncashmentCells");
+        var localStorageBonusEncashmentCells = localStorage.getItem("bonus_encashment_table");
         if (!localStorageBonusEncashmentCells) {
-            $("#BonusEncashmentCells").find("[type=checkbox]").prop("checked",true)
+            $("#BonusEncashmentCells").find("[type=checkbox]").prop("checked",true);
         }
-        $("[type=checkbox]").change()
+        $("#BonusEncashmentCells [type=checkbox]").change();
     </script>
 </div>

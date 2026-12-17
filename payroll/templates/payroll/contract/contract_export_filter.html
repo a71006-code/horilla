@@ -1,9 +1,9 @@
 {% load static %} {% load i18n %}
 <div class="oh-modal__dialog-header">
-    <h2 class="oh-modal__dialog-title" id="hxContractExportLavel">
+    <h2 class="oh-modal__dialog-title" id="hxContractExportLabel">
         {% trans "Export Contracts" %}
     </h2>
-    <button class="oh-modal__close" aria-label="Close">
+    <button type="button" class="oh-modal__close" aria-label="Close">
         <ion-icon name="close-outline"></ion-icon>
     </button>
 </div>
@@ -11,7 +11,6 @@
     <form action="{%url 'contract-export' %}" method="get"
         onsubmit="event.stopPropagation();$(this).parents().find('.oh-modal--show').last().toggleClass('oh-modal--show');"
         id="hxContractExportForm" class="oh-profile-section">
-        {% csrf_token %}
         <div class="oh-dropdown__filter-body">
             <div class="oh-accordion">
                 <div class="oh-accordion-header">{% trans "Excel columns" %}</div>

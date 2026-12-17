@@ -1,13 +1,8 @@
-{% extends 'index.html' %} {% block content %}{% load i18n %} {% load static %}
-<style>
-  .sent-to-employee {
-    background-color: yellowgreen;
-    color: white;
-  }
-  .oh-tabs__movable-title:hover{
-    border: solid #80808078 1px !important;
-  }
-</style>
+{% extends 'index.html' %} {% load i18n %} {% load static %}
+{% block styles %}
+<link rel="stylesheet" href="{% static 'payroll/payroll.css' %}" />
+{% endblock styles %}
+{% block content %}
 <div id="messages"></div>
 
 <section class="oh-wrapper oh-main__topbar" x-data="{searchShow: false}">
@@ -63,9 +58,9 @@
         />
         <div class="oh-dropdown" x-data="{open: false}">
           <button
+            type="button"
             class="oh-btn ml-2 h-100"
             @click="open = !open"
-            onclick="event.preventDefault()"
           >
             <ion-icon name="filter" class="mr-1"></ion-icon>{% trans "Filter" %}
             <div id="filterCount"></div>
@@ -81,13 +76,13 @@
         </div>
         <div class="oh-dropdown" x-data="{open: false}">
           <button
+            type="button"
             class="oh-btn ml-2 h-100"
             @click="open = !open"
-            onclick="event.preventDefault()"
           >
             <ion-icon name="library-outline" class="mr-1"></ion-icon>
             {% trans "Group By" %}
-            <div id="filterCount"></div>
+            <div id="groupByCount"></div>
           </button>
           <div
             class="oh-dropdown__menu oh-dropdown__menu--right oh-dropdown__filter p-4"
@@ -106,10 +101,9 @@
                 <div class="col-sm-12 col-md-12 col-lg-6">
                   <div class="oh-input-group">
                     <select
-                      class="oh-select mt-1 w-100"
+                      class="oh-select mt-1 w-100 select2-selection select2-selection--single"
                       id="id_field"
                       name="field"
-                      class="select2-selection select2-selection--single"
                       onchange="$('.filterButton')[0].click();"
                     >
                       {% for field in gp_fields %}
@@ -126,10 +120,10 @@
       {% if perms.payroll.add_payslip or perms.payroll.delete_payslip or perms.payroll.change_payslip %}
         <div class="oh-dropdown" x-data="{open: false}">
           <button
+            type="button"
             class="oh-btn oh-btn--dropdown ml-2 h-100"
             @click="open = !open"
             @click.outside="open = false"
-            onclick="event.preventDefault()"
           >
             {% trans "Actions" %}
           </button>
@@ -263,13 +257,15 @@
         {% include 'payroll/payslip/list_payslips.html' %}
       </div>
     </div>
-    {% else %}
-      <div class="oh-empty">
-        <img src="{% static 'images/ui/search.svg' %}" class="oh-404__image" alt="Page not found. 404." />
-        <h1 class="oh-empty__title">{% trans "No Records found." %}</h1>
-        <p class="oh-empty__subtitle">{% trans "No payslips have been generated." %}</p>
-      </div>
-    {% endif %}
+  </div>
+</div>
+{% else %}
+  <div class="oh-empty">
+    <img src="{% static 'images/ui/search.svg' %}" class="oh-404__image" alt="" />
+    <h1 class="oh-empty__title">{% trans "No Records found." %}</h1>
+    <p class="oh-empty__subtitle">{% trans "No payslips have been generated." %}</p>
+  </div>
+{% endif %}
 
     <div id="messageContainer"></div>
 
@@ -353,24 +349,18 @@
             success: function (response) {
               if (containerId == undefined) {
                 allSelectedElements
-                  .parent()
-                  .parent()
+                  .closest(".oh-sticky-table__sd")
                   .attr("class", `oh-sticky-table__sd row-status--${color}`);
                 allSelectedElements
-                  .parent()
-                  .parent()
-                  .parent()
+                  .closest(".oh-sticky-table__tr")
                   .find("[name=status]")
                   .val(status);
               } else {
                 containerCheckBoxes
-                  .parent()
-                  .parent()
+                  .closest(".oh-sticky-table__sd")
                   .attr("class", `oh-sticky-table__sd row-status--${color}`);
                 containerCheckBoxes
-                  .parent()
-                  .parent()
-                  .parent()
+                  .closest(".oh-sticky-table__tr")
                   .find("[name=status]")
                   .val(status);
               }
@@ -456,8 +446,7 @@
               color = "yellow";
             }
             $element
-              .parent()
-              .parent()
+              .closest(".oh-sticky-table__tr")
               .find(".oh-sticky-table__sd")
               .attr("class", `oh-sticky-table__sd row-status--${color}`);
             $("#messageContainer").html(
@@ -527,7 +516,5 @@
         });
       });
     </script>
-  </div>
-</div>
 <script src="{% static 'payroll/action.js' %}"></script>
 {% endblock content %}

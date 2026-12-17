@@ -33,6 +33,7 @@ from base.methods import (
 from base.models import Company
 from employee.models import Employee, EmployeeWorkInformation
 from horilla.decorators import (
+    any_permission_required,
     hx_request_required,
     login_required,
     owner_can_enter,
@@ -477,6 +478,10 @@ def update_payslip_status(request, payslip_id):
     data["json_data"]["employee"] = payslip.employee_id.id
     data["json_data"]["payslip"] = payslip.id
     data["instance"] = payslip
+    (
+        data["employer_contributions"],
+        data["total_employer_contributions"],
+    ) = _extract_employer_contributions(data)
     return render(request, "payroll/payslip/individual_payslip_summery.html", data)
 
 
@@ -1907,7 +1912,7 @@ def initial_notice_period(request):
 
 
 @login_required
-@permission_required("payroll.view_PayslipAutoGenerate")
+@permission_required("payroll.view_payslipautogenerate")
 def auto_payslip_settings_view(request):
     payslip_auto_generate = PayslipAutoGenerate.objects.all()
 
@@ -1917,7 +1922,9 @@ def auto_payslip_settings_view(request):
 
 @login_required
 @hx_request_required
-@permission_required("payroll.change_PayslipAutoGenerate")
+@any_permission_required(
+    ["payroll.add_payslipautogenerate", "payroll.change_payslipautogenerate"]
+)
 def create_or_update_auto_payslip(request, auto_id=None):
     auto_payslip = None
     if auto_id:
@@ -1940,7 +1947,7 @@ def create_or_update_auto_payslip(request, auto_id=None):
 
 
 @login_required
-@permission_required("payroll.change_PayslipAutoGenerate")
+@permission_required("payroll.change_payslipautogenerate")
 def activate_auto_payslip_generate(request):
     """
     ajax function to update is active field in PayslipAutoGenerate.
@@ -1969,7 +1976,7 @@ def activate_auto_payslip_generate(request):
 
 @login_required
 @hx_request_required
-@permission_required("payroll.delete_PayslipAutoGenerate")
+@permission_required("payroll.delete_payslipautogenerate")
 def delete_auto_payslip(request, auto_id):
     """
     Delete a PayslipAutoGenerate object.

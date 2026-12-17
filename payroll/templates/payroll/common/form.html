@@ -1,4 +1,8 @@
-{% extends 'index.html' %} {% block content %} {% load static %}
+{% extends 'index.html' %} {% load static %}
+{% block styles %}
+<link rel="stylesheet" href="{% static 'payroll/payroll.css' %}" />
+{% endblock styles %}
+{% block content %}
 <div id="contractFormTarget">
     <div class="oh-wrapper d-flex justify-content-center mt-4 mb-4">
         <form action="" hx-swap="none" class="oh-onboarding-card" method="post" enctype="multipart/form-data">
@@ -92,9 +96,7 @@
                             <div class="col-12 col-md-4 condition-highlight">
                             <div class="d-flex">
                                 ${$("[for=id_value]").clone().attr("class", "style-widget form-control oh-label__info").prop("outerHTML")}
-                                <div class="m-1 p-1"  onclick="$(this).closest('.row').remove()" align="center" style="border-radius:15px; width:25px;border:solid 1px red;cursor:pointer;display:inline;">
-                                -
-                                </div>
+                                <button type="button" class="oh-btn oh-btn--danger-outline oh-btn--small ms-1" onclick="$(this).closest('.row').remove()" aria-label="Remove condition">−</button>
                             </div>
                             ${$("#id_value").clone().attr("data-initial-value", "{{condition.value}}").attr("name", "other_values").attr("value", "{{condition.value}}").change().attr("class", "style-widget form-control").prop("outerHTML")}
                             </div>

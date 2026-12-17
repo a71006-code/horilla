@@ -19,14 +19,14 @@
 ></span>
 {% endif %}
 <div class="oh-modal__dialog-header pb-0">
-  <span class="oh-modal__dialog-title" id="addEmployeeObjectiveModalLabel">
-    <h5>{% trans "Tax Bracket" %}</h5>
-  </span>
+  <h2 class="oh-modal__dialog-title" id="taxBracketCreateModalLabel">
+    {% trans "Tax Bracket" %}
+  </h2>
   <button
     type="button"
     class="oh-modal__close"
     data-dismiss="oh-modal"
-    aria-label="Close"
+    aria-label="{% trans 'Close' %}"
   >
     <ion-icon name="close-outline"></ion-icon>
   </button>

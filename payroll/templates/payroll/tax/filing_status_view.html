@@ -1,4 +1,8 @@
-{% extends 'index.html' %} {% block content %} {% load static %} {% load i18n %}
+{% extends 'index.html' %} {% load static i18n %}
+{% block styles %}
+<link rel="stylesheet" href="{% static 'payroll/payroll.css' %}" />
+{% endblock styles %}
+{% block content %}
 <main :class="sidebarOpen ? 'oh-main__sidebar-visible' : ''">
     <section class="oh-wrapper oh-main__topbar" x-data="{searchShow: false}">
         <div class="oh-main__titlebar oh-main__titlebar--left">
@@ -41,7 +45,7 @@
             {% include 'payroll/tax/filing_status_list.html' %}
         {% else %}
             <div class="oh-empty">
-                <img src="{% static 'images/ui/search.svg' %}" class="oh-404__image" alt="Page not found. 404." />
+                <img src="{% static 'images/ui/search.svg' %}" class="oh-404__image" alt="" />
                 <h1 class="oh-empty__title">{% trans "No Records found." %}</h1>
                 <p class="oh-empty__subtitle">{% trans "No tax filing status has been recorded." %}</p>
             </div>
@@ -49,12 +53,10 @@
     </div>
 </main>
 <script>
-    $(document).ready(function () {
-        $(".oh-accordion-meta__header").click(function () {
-            var target = $(this).data("target");
-            $(this).toggleClass("oh-accordion-meta__header--show");
-            $(target).toggleClass("d-none");
-        });
+    $(document).off("click.prTaxAcc").on("click.prTaxAcc", ".oh-accordion-meta__header", function () {
+        var target = $(this).data("target");
+        $(this).toggleClass("oh-accordion-meta__header--show");
+        $(target).toggleClass("d-none");
     });
 </script>
 {% endblock content %}

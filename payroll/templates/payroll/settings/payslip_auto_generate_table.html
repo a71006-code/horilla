@@ -5,17 +5,15 @@
 			<div class="oh-sticky-table__tr">
 				<div class="oh-sticky-table__th">{% trans "Payslip creation date" %}</div>
 				<div class="oh-sticky-table__th">{% trans "Company" %}</div>
-                {% if  perms.payroll.change_PayslipAutoGenerate %}
-                    <div class="oh-sticky-table__th">{% trans "Is active" %}</div>
-                {% endif %}
-				{% if perms.payroll.change_PayslipAutoGenerate or perms.payroll.delete_PayslipAutoGenerate %}
-					<div class="oh-sticky-table__th">{% trans "Actions" %}</div>
+				{% if perms.payroll.change_payslipautogenerate or perms.payroll.delete_payslipautogenerate %}
+					<div class="oh-sticky-table__th">{% trans "Is active" %}</div>
+					<div class="oh-sticky-table__th pr-actions-col">{% trans "Actions" %}</div>
 				{% endif %}
 			</div>
 		</div>
 		<div class="oh-sticky-table__tbody">
 			{% for auto in payslip_auto_generate %}
-			<div class="oh-sticky-table__tr" draggable="true">
+			<div class="oh-sticky-table__tr">
 				<div class="oh-sticky-table__td">{{auto.get_generate_day_display}}</div>
 				<div class="oh-sticky-table__td">
                     {% if auto.company_id is none %}
@@ -23,34 +21,35 @@
                     {% else %}
                         {{auto.company_id}}
                     {% endif %}</div>
-				{% if perms.payroll.change_PayslipAutoGenerate or perms.payroll.delete_PayslipAutoGenerate %}
+				{% if perms.payroll.change_payslipautogenerate or perms.payroll.delete_payslipautogenerate %}
                     <div class="oh-sticky-table__td">
                         <div class="d-flex">
                             <div class="oh-switch">
-                                {% if  perms.payroll.change_PayslipAutoGenerate %}
-                                    <input type="checkbox" id="PayslipAutoGenerateActivate" data-id ="{{auto.id}}" class="oh-switch__checkbox" {% if auto.auto_generate %} checked {% endif %} onchange="updateAutoPayslipIsActivate(this)">
+                                {% if perms.payroll.change_payslipautogenerate %}
+                                    <input type="checkbox" id="PayslipAutoGenerateActivate{{ auto.id }}" data-id="{{ auto.id }}" class="oh-switch__checkbox" {% if auto.auto_generate %} checked {% endif %} onchange="updateAutoPayslipIsActivate(this)" aria-label="{% trans 'Toggle auto payslip generation' %}">
                                 {% else %}
-                                    <input type="checkbox" id="PayslipAutoGenerateActivate" class="oh-switch__checkbox" {% if auto.auto_generate %} checked {% endif %} disabled>
+                                    <input type="checkbox" id="PayslipAutoGenerateActivate{{ auto.id }}" class="oh-switch__checkbox" {% if auto.auto_generate %} checked {% endif %} disabled aria-label="{% trans 'Auto payslip generation status' %}">
                                 {% endif %}
                             </div>
                         </div>
                     </div>
-					<div class="oh-sticky-table__td">
+					<div class="oh-sticky-table__td pr-actions-col">
 						<div class="oh-btn-group">
-							{% if perms.payroll.change_PayslipAutoGenerate %}
+							{% if perms.payroll.change_payslipautogenerate %}
 							<a
 								hx-get="{% url 'update-auto-payslip' auto.id %}"
 								hx-target="#objectCreateModalTarget"
 								data-toggle="oh-modal-toggle"
 								data-target="#objectCreateModal"
-								type="button"
+								role="button"
 								class="oh-btn oh-btn--light-bkg w-100"
 								title="{% trans 'Edit' %}"
+								aria-label="{% trans 'Edit' %}"
 							>
 								<ion-icon name="create-outline"></ion-icon
 							></a>
 							{% endif %}
-							{% if perms.payroll.delete_PayslipAutoGenerate %}
+							{% if perms.payroll.delete_payslipautogenerate %}
 							<form
                                 hx-get="{% url 'delete-auto-payslip' auto.id %}"
 								class="w-100"
@@ -62,6 +61,7 @@
 									type="submit"
 									class="oh-btn oh-btn--danger-outline oh-btn--light-bkg w-100"
 									title="{% trans 'Remove' %}"
+									aria-label="{% trans 'Remove' %}"
 								>
 									<ion-icon name="trash-outline"></ion-icon>
 								</button>

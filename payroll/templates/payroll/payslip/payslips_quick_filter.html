@@ -1,74 +1,53 @@
 {% load i18n %}
-<div
-  class="d-flex flex-row-reverse oh-wrapper mb-2"
-  style="padding-bottom: 10px; justify-content: right; align-items: center"
->
+<div class="pr-quick-filters oh-wrapper">
   {% if perms.payroll.add_payslip %}
-    <span
-    class="paid me-3"
-    onclick="$('[name=sent_to_employee]').val('false'); $('[name=sent_to_employee]').first().change(); $('.filterButton').click()"
-    style="cursor: pointer; margin-left: 5px"
+    <button
+      type="button"
+      class="pr-filter-chip paid"
+      onclick="$('[name=sent_to_employee]').val('false'); $('[name=sent_to_employee]').first().change(); $('.filterButton').click()"
     >
-    <span
-    class="oh-dot oh-dot--small me-1"
-    style="background-color: grey"
-    ></span>
-    {% trans "Mail Not Sent" %}
-    </span>
-    <span
-      class="paid me-3"
+      <span class="pr-dot pr-dot--neutral" aria-hidden="true"></span>
+      {% trans "Mail Not Sent" %}
+    </button>
+    <button
+      type="button"
+      class="pr-filter-chip paid"
       onclick="$('[name=sent_to_employee]').val('true'); $('[name=sent_to_employee]').first().change(); $('.filterButton').click()"
-      style="cursor: pointer; margin-left: 5px"
     >
-      <span
-        class="oh-dot oh-dot--small me-1"
-        style="background-color: yellowgreen"
-      ></span>
+      <span class="pr-dot pr-dot--success" aria-hidden="true"></span>
       {% trans "Mail Sent" %}
-    </span>
+    </button>
   {% endif %}
-  <span
-    class="draft me-3"
+  <button
+    type="button"
+    class="pr-filter-chip draft"
     onclick="$('[name=status]').val('draft'); $('[name=status]').first().change(); $('.filterButton').click();"
-    style="cursor: pointer; margin-left: 5px"
   >
-    <span
-      class="oh-dot oh-dot--small me-1"
-      style="background-color: gray"
-    ></span>
+    <span class="pr-dot pr-dot--neutral" aria-hidden="true"></span>
     {% trans "Draft" %}
-  </span>
-  <span
-    class="review_ongoing me-3"
+  </button>
+  <button
+    type="button"
+    class="pr-filter-chip review_ongoing"
     onclick="$('[name=status]').val('review_ongoing'); $('[name=status]').first().change(); $('.filterButton').click()"
-    style="cursor: pointer; margin-left: 5px"
   >
-    <span
-      class="oh-dot oh-dot--small me-1"
-      style="background-color: orange"
-    ></span>
+    <span class="pr-dot pr-dot--warning" aria-hidden="true"></span>
     {% trans "Review Ongoing" %}
-  </span>
-  <span
-    class="confirmed me-3"
+  </button>
+  <button
+    type="button"
+    class="pr-filter-chip confirmed"
     onclick="$('[name=status]').val('confirmed'); $('[name=status]').first().change(); $('.filterButton').click()"
-    style="cursor: pointer; margin-left: 5px"
   >
-    <span
-      class="oh-dot oh-dot--small me-1"
-      style="background-color: rgb(103, 171, 238)"
-    ></span>
+    <span class="pr-dot pr-dot--info" aria-hidden="true"></span>
     {% trans "Confirmed" %}
-  </span>
-  <span
-    class="paid me-3"
+  </button>
+  <button
+    type="button"
+    class="pr-filter-chip paid"
     onclick="$('[name=status]').val('paid'); $('[name=status]').first().change(); $('.filterButton').click()"
-    style="cursor: pointer; margin-left: 5px"
   >
-    <span
-      class="oh-dot oh-dot--small me-1"
-      style="background-color: yellowgreen"
-    ></span>
+    <span class="pr-dot pr-dot--success" aria-hidden="true"></span>
     {% trans "Paid" %}
-  </span>
+  </button>
 </div>

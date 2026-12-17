@@ -1,17 +1,8 @@
-{% extends 'index.html' %}
-{% block content %} {% load static %}
-<style>
-    .loan-type {
-        background: #73bbe12b;
-        font-size: .8rem;
-        padding: 4px 8px;
-        border-radius: 10px;
-        margin-bottom: 6px;
-        font-weight: 600;
-        color: #357579;
-    }
-</style>
-{% load i18n %}
+{% extends 'index.html' %} {% load static i18n %}
+{% block styles %}
+<link rel="stylesheet" href="{% static 'payroll/payroll.css' %}" />
+{% endblock styles %}
+{% block content %}
 {% include 'payroll/loan/nav.html' %}
 <div id="loanContainer">
     {% if records %}
@@ -19,7 +10,7 @@
     {% else %}
         {% include 'filter_tags.html' %}
         <div class="oh-empty">
-			<img src="{% static 'images/ui/search.svg' %}" class="oh-404__image" alt="Page not found. 404." />
+			<img src="{% static 'images/ui/search.svg' %}" class="oh-404__image" alt="" />
 			<h1 class="oh-empty__title">{% trans "No Records found." %}</h1>
 			<p class="oh-empty__subtitle">{% trans "There are currently no loans to consider." %}</p>
 		</div>

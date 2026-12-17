@@ -12,10 +12,10 @@
     </div>
 {% endif %}
 <div class="oh-modal__dialog-header pb-0">
-    <span class="oh-modal__dialog-title" id="addEmployeeObjectiveModalLabel">
-        <h5>{% trans "Filing Status" %}</h5>
-    </span>
-    <button type="button" class="oh-modal__close" data-dismiss="oh-modal" aria-label="Close"
+    <h2 class="oh-modal__dialog-title" id="filingStatusCreateModalLabel">
+        {% trans "Filing Status" %}
+    </h2>
+    <button type="button" class="oh-modal__close" data-dismiss="oh-modal" aria-label="{% trans 'Close' %}"
         data-toggle="oh-modal-toggle" >
         <ion-icon name="close-outline"></ion-icon>
     </button>
@@ -36,7 +36,6 @@
     width="100%">
 </iframe>
 <script>
-    console.log($("#objectCreateModal #objectCreateModalTarget"))
     var iFrame = document.getElementById('oc-editor');
 
     // Make sure the iframe is fully loaded before sending the postMessage
@@ -48,7 +47,7 @@
             files: [
                 {
                     "name": "federal_tax.py",
-                    "content": `{{form.instance.python_code|safe}}`
+                    "content": `{{ form.instance.python_code|escapejs }}`
                 }
             ]
         }, "*");
@@ -58,13 +57,13 @@
             eventType: 'triggerRun'
         }, "*");
     };
-    window.onmessage = function (e) {
-        if (e.data && e.data.language) {
-            code = e.data.files[0].content
-            $("[name=python_code]").html(code);
-            // handle the e.data which contains the code object
+    window.addEventListener("message", function (e) {
+        if (e.source !== iFrame.contentWindow) return;
+        if (e.data && e.data.language && e.data.files && e.data.files[0]) {
+            var code = e.data.files[0].content;
+            $("[name=python_code]").val(code);
         }
-    };
+    });
 </script>
 <script>
     $("[name=python_code]").parent().hide();

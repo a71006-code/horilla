@@ -3,31 +3,40 @@
 <h3 class="oh-faq-card__title">{% trans 'Attachments' %}</h3>
 <span class="oh-card__footer--border-top pt-1 mb-3" style="display: block;"></span>
 
-{% if not reimbursement.other_attachments.all %}
+{% if not reimbursement.attachment and not reimbursement.other_attachments.all %}
     <div class="oh-empty h-100">
-        <img src="{% static 'images/ui/search.svg' %}" class="oh-404__image" alt="Page not found. 404." />
+        <img src="{% static 'images/ui/search.svg' %}" class="oh-404__image" alt="" />
         <h1 class="oh-empty__title">{% trans "No Files found." %}</h1>
         <p class="oh-empty__subtitle">{% trans "No files available at the moment." %}</p>
     </div>
 {% endif %}
 
+{% if reimbursement.attachment %}
+    <div class="mb-3" id="primaryAttachmentContainer">
+        <a href="{{ reimbursement.attachment.url }}" target="_blank" rel="noopener noreferrer" class="pr-attachment-link">
+            <ion-icon name="document-attach-outline"></ion-icon>
+            {% trans "Open Primary Attachment" %}
+        </a>
+    </div>
+{% endif %}
+
 {% for attachment in reimbursement.other_attachments.all %}
-    <div id="attachmentContainer{{ forloop.counter }}">
-        <div class="oh-btn-group" style="width: 10%;">
-            <button onclick="window.open('{{ protocol }}://{{ host }}{{ attachment.attachment.url }}', '_blank')"
-                class="oh-btn oh-btn--light text-dark"><ion-icon name="eye-outline"></ion-icon></button>
+    <div class="mb-3" id="attachmentContainer{{ forloop.counter }}">
+        <div class="oh-btn-group mb-2">
+            <button type="button" onclick="window.open('{{ attachment.attachment.url }}', '_blank')"
+                class="oh-btn oh-btn--light text-dark" title="{% trans 'View' %}" aria-label="{% trans 'View' %}"><ion-icon name="eye-outline"></ion-icon></button>
             <a href="{% url 'delete-attachments' reimbursement.id %}?ids={{ attachment.id }}"
-                onclick="return confirm('Do you want to delete this attachment?')" class="oh-btn oh-btn--light"><ion-icon
+                onclick="return confirm('Do you want to delete this attachment?')" class="oh-btn oh-btn--light" title="{% trans 'Delete' %}" aria-label="{% trans 'Delete' %}"><ion-icon
                     name="trash"></ion-icon></a>
         </div>
-        <iframe style="width: 100%;height: 200px;" height="100"
-            src="{{ protocol }}://{{ host }}{{ attachment.attachment.url }}" frameborder="0">
+        <iframe style="width: 100%;height: 200px;" height="200"
+            src="{{ attachment.attachment.url }}" title="{% trans 'Attachment preview' %} {{ forloop.counter }}">
         </iframe>
     </div>
 {% endfor %}
 
 <div class="d-flex flex-row-reverse">
-    <button onclick="$('.oh-modal--show').toggleClass('oh-modal--show');"
+    <button type="button" onclick="$('.oh-modal--show').removeClass('oh-modal--show');"
         class="oh-btn oh-btn--secondary mt-2 mr-0 pl-4 pr-5 oh-btn--w-100-resp">{% trans 'Close' %}
     </button>
 </div>

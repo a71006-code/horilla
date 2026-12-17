@@ -1,12 +1,12 @@
-{% load i18n %}
+{% load i18n horillafilters %}
 <div class="oh-modal__dialog-header">
-    <span
+    <h2
       class="oh-modal__dialog-title"
-      id="shiftRequestDetailModalLabel"
+      id="reimbursementDetailModalLabel"
     >
       {% trans "Details" %}
-    </span>
-    <button class="oh-modal__close" aria-label="Close">
+    </h2>
+    <button type="button" class="oh-modal__close" aria-label="{% trans 'Close' %}">
       <ion-icon name="close-outline"></ion-icon>
     </button>
 </div>
@@ -37,7 +37,7 @@
                 <img
                 src="{{reimbursement.employee_id.get_avatar}}"
                 class="oh-profile__image me-2"
-                alt="Mary Magdalene"
+                alt="{{ reimbursement.employee_id }}"
                 />
             </div>
             <div class="oh-timeoff-modal__profile-info">
@@ -45,8 +45,7 @@
             >{{reimbursement.employee_id}}</span
             >
             <span
-            class="oh-timeoff-modal__user m-0"
-            style="font-size: 18px; color: #4d4a4a"
+            class="oh-timeoff-modal__user m-0 text-muted small"
             >
             {{reimbursement.employee_id.employee_work_info.department_id}} /
             {{reimbursement.employee_id.employee_work_info.job_position_id}}</span
@@ -54,18 +53,18 @@
             </div>
         </div>
     </a>
-    <div class="oh-modal__dialog-header" style="padding-top: 5px">
+    <div class="pt-2">
         <h3 class="oh-faq-card__title">
           {{reimbursement.title}}
         </h3>
         <div class="oh-timeoff-modal__stats-container mb-3">
             <div class="oh-timeoff-modal__stat">
                 <span class="oh-timeoff-modal__stat-title">{% trans "Amount" %}</span>
-                <span class="oh-timeoff-modal__stat-count">{{reimbursement.amount}}</span>
+                <span class="oh-timeoff-modal__stat-count pr-num">{{ reimbursement.amount|floatformat:2|currency_symbol_position }}</span>
             </div>
-            <div class="oh-timeoff-modal__stat" style="margin-left: 20px;">
+            <div class="oh-timeoff-modal__stat ms-3">
                 <span class="oh-timeoff-modal__stat-title">{% trans "Status" %}</span>
-                <span class="oh-timeoff-modal__stat-count">{{reimbursement.get_status_display}}</span>
+                <span class="pr-status-pill {% if reimbursement.status == 'approved' %}pr-status-pill--success{% elif reimbursement.status == 'rejected' %}pr-status-pill--danger{% else %}pr-status-pill--neutral{% endif %}">{{reimbursement.get_status_display}}</span>
             </div>
         </div>
         {% if reimbursement.type == 'reimbursement' %}
@@ -154,7 +153,8 @@
         <div class="oh-modal__button-container text-center">
             <div class="oh-btn-group">
                 <!-- start of edit button  -->
-                {% if perms.payroll.change_reimbursement or request.user %}
+                {% if reimbursement.status == "requested" %}
+                {% if perms.payroll.change_reimbursement or request.user == reimbursement.employee_id.employee_user_id %}
                 <a
                     onclick="event.stopPropagation()"
                     hx-get="{% url 'create-reimbursement' %}?instance_id={{ reimbursement.id }}"
@@ -166,8 +166,7 @@
                 >
                 <ion-icon name="create-outline"></ion-icon>
                 </a>
-                    {% comment %} <a hx-get="{% url 'shift-request-update' shift_request.id %}" hx-target='#shiftRequestModalUpdateBody' data-toggle="oh-modal-toggle" data-target='#shiftRequestModalUpdate' class="oh-btn oh-btn--info w-50" title="{% trans 'Edit' %}"><ion-icon name="create-outline"></ion-icon></a> {% endcomment %}
-
+                {% endif %}
                 {% endif %}
                 <!-- end of edit button  -->
                 <!-- start of remove button  -->

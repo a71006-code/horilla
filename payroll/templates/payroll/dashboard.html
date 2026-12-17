@@ -1,7 +1,9 @@
 {% extends 'index.html' %}
-{% block content %}
 {% load static i18n %}
-{% load i18n %}
+{% block styles %}
+<link rel="stylesheet" href="{% static 'payroll/payroll.css' %}" />
+{% endblock styles %}
+{% block content %}
 
 <!-- End of Navigation -->
 <main :class="sidebarOpen ? 'oh-main__sidebar-visible' : ''">
@@ -10,65 +12,61 @@
             <div class="oh-dashboard__left col-12 col-sm-12 col-md-12 col-lg-12">
                 <div class="oh-dashboard__cards row">
                     <div class="col-12 col-sm-12 col-md-6 col-lg-3 filter" id="paidPayslip">
-                        <div class="oh-card-dashboard oh-card-dashboard oh-card-dashboard--success" >
+                        <a href="{% url 'view-payslip' %}?status=paid" class="oh-card-dashboard oh-card-dashboard--success">
                             <div class="oh-card-dashboard__header">
                                 <span class="oh-card-dashboard__title">{% trans "Paid" %}</span>
                             </div>
                             <div class="oh-card-dashboard__body">
-                                    <span class="oh-card-dashboard__count">{{paid|length}}</span>
+                                <span class="oh-card-dashboard__count">{{paid|length}}</span>
                             </div>
-                        </div>
+                        </a>
                     </div>
                     <div class="col-12 col-sm-12 col-md-6 col-lg-3 filter" id="confirmedPayslip">
-                        <div class="oh-card-dashboard oh-card-dashboard--neutral"
-
-                        >
+                        <a href="{% url 'view-payslip' %}?status=confirmed" class="oh-card-dashboard oh-card-dashboard--neutral">
                             <div class="oh-card-dashboard__header">
                                 <span class="oh-card-dashboard__title">{% trans "Confirmed" %}</span>
                             </div>
                             <div class="oh-card-dashboard__body">
-                                    <span class="oh-card-dashboard__count">{{posted|length}}</span>
+                                <span class="oh-card-dashboard__count">{{posted|length}}</span>
                             </div>
-                        </div>
+                        </a>
                     </div>
                     <div class="col-12 col-sm-12 col-md-6 col-lg-3 filter" id="reviewPayslip">
-                        <div class="oh-card-dashboard oh-card-dashboard--warning"
-                        >
-                            <div style="text-decoration: none;" class="oh-card-dashboard__header">
+                        <a href="{% url 'view-payslip' %}?status=review_ongoing" class="oh-card-dashboard oh-card-dashboard--warning">
+                            <div class="oh-card-dashboard__header">
                                 <span class="oh-card-dashboard__title">{% trans "Review Ongoing" %}</span>
                             </div>
                             <div class="oh-card-dashboard__body">
-                                <a style="text-decoration: none;" class="oh-card-dashboard__counts">
-                                    <span class="oh-card-dashboard__count"> {{review_ongoing|length}} </span>
-                                </a>
+                                <div class="oh-card-dashboard__counts">
+                                    <span class="oh-card-dashboard__count">{{review_ongoing|length}}</span>
+                                </div>
                             </div>
-                        </div>
+                        </a>
                     </div>
                     <div class="col-12 col-sm-12 col-md-6 col-lg-3 filter" id="draftPayslip">
-                        <div class="oh-card-dashboard oh-card-dashboard--danger"
-                        >
-                            <div style="text-decoration: none;" class="oh-card-dashboard__header">
+                        <a href="{% url 'view-payslip' %}?status=draft" class="oh-card-dashboard oh-card-dashboard--danger">
+                            <div class="oh-card-dashboard__header">
                                 <span class="oh-card-dashboard__title">{% trans "Draft" %}</span>
                             </div>
                             <div class="oh-card-dashboard__body">
-                                <a style="text-decoration: none;" class="oh-card-dashboard__counts">
-                                    <span class="oh-card-dashboard__count"> {{draft|length}} </span>
-                                </a>
+                                <div class="oh-card-dashboard__counts">
+                                    <span class="oh-card-dashboard__count">{{draft|length}}</span>
+                                </div>
                             </div>
-                        </div>
+                        </a>
                     </div>
                 </div>
 
-                <div class="oh-btn-group ms-2 mt-3 justify-content-between">
-                    <div style = "cursor: pointer;">
-                        <label for="monthYearField" class="text-danger fw-bold" style = "cursor: pointer;">{% trans "Select Month and Year:" %}</label>
-                        <input class="oh-select p-3 m-1" type="month" id="monthYearField" name="monthYearField" style = "cursor: pointer;">
+                <div class="pr-dashboard-toolbar">
+                    <div class="pr-period-picker">
+                        <label for="monthYearField" class="pr-period-picker__label">{% trans "Select Month and Year:" %}</label>
+                        <input class="oh-select pr-period-picker__input" type="month" id="monthYearField" name="monthYearField">
                     </div>
 
                     <div class="oh-main__titlebar-button-container">
 
                         <div class="oh-dropdown" x-data="{open: false}">
-                          <button class="oh-btn oh-btn--secondary oh-btn--shadow ml-2" @click="open = !open">
+                          <button type="button" class="oh-btn oh-btn--secondary oh-btn--shadow ml-2" @click="open = !open">
                             <ion-icon name="download-outline" class="mr-1"></ion-icon>{% trans "Export" %}
                           </button>
                           <div
@@ -77,51 +75,50 @@
                           @click.outside="open = false"
                           style="display: none;"
                           >
-                            <form method = "post" action="{% url 'dashboard-export' %}">
+                            <form method="post" action="{% url 'dashboard-export' %}">
                                 {% csrf_token %}
                                 <div class="row">
                                     <div class="col-sm-12 col-md-12 col-lg-6">
                                         <div class="oh-input-group">
-                                            <label class="oh-label d-block">{% trans "Start Date" %}</label>
+                                            <label class="oh-label d-block" for="{{export_form.start_date.id_for_label}}">{% trans "Start Date" %}</label>
                                             {{export_form.start_date}}
                                         </div>
                                     </div>
                                     <div class="col-sm-12 col-md-12 col-lg-6">
-                                        <div class="oh-input-group" >
-                                            <label class="oh-label d-block">{% trans "End Date" %}</label>
+                                        <div class="oh-input-group">
+                                            <label class="oh-label d-block" for="{{export_form.end_date.id_for_label}}">{% trans "End Date" %}</label>
                                             {{export_form.end_date}}
                                         </div>
                                     </div>
-                                    <div class="col-sm-12 col-md-12 col-lg-6 ">
+                                    <div class="col-sm-12 col-md-12 col-lg-6">
                                         <div class="oh-input-group">
-                                        <label class="oh-label">{% trans "Employee" %}</label>
+                                            <label class="oh-label" for="{{export_form.employees.id_for_label}}">{% trans "Employee" %}</label>
                                             {{export_form.employees}}
                                         </div>
                                     </div>
-                                    <div class="col-sm-12 col-md-12 col-lg-6 ">
+                                    <div class="col-sm-12 col-md-12 col-lg-6">
                                         <div class="oh-input-group">
-                                            <label class="oh-label d-block">{% trans "Status" %}</label>
+                                            <label class="oh-label d-block" for="{{export_form.status.id_for_label}}">{% trans "Status" %}</label>
                                             {{export_form.status}}
                                         </div>
                                     </div>
                                     <div class="col-sm-12 col-md-12 col-lg-12 mb-3">
                                         <div class="oh-input-group">
-                                            <label class="oh-label d-block">{% trans "Contributions" %}</label>
+                                            <label class="oh-label d-block" for="{{export_form.contributions.id_for_label}}">{% trans "Contributions" %}</label>
                                             {{export_form.contributions}}
                                         </div>
                                     </div>
-                                    <div class="d-flex flex-row-reverse" >
+                                    <div class="d-flex flex-row-reverse">
                                         <button
                                         class="oh-btn oh-btn--secondary oh-btn--shadow" type="submit" id="export"
                                         >
                                             <ion-icon
                                                 class="me-2 md hydrated"
                                                 name="download-outline"
-                                                role="img"
-                                                aria-label="download-outline"
-                                            ></ion-icon
-                                            >{% trans "Export" %}</button
-                                        >
+                                                aria-hidden="true"
+                                            ></ion-icon>
+                                            {% trans "Export" %}
+                                        </button>
                                     </div>
                                 </div>
                             </form>
@@ -132,41 +129,45 @@
 
                 <div class="oh-dashboard__movable-cards row mt-4">
                     <div class="col-12 col-sm-12 col-md-12 col-lg-6 mb-4">
-                        <div class="oh-card-dashboard oh-card-dashboard--no-scale oh-card-dashboard--transparent">
-                            <div class="oh-card-dashboard__header oh-card-dashboard__header--divider" style = "cursor: default;">
-                                <span class="oh-card-dashboard__title" id="employee-previous" style = "cursor: pointer;"><ion-icon name="caret-back-outline"></ion-icon></span>
+                        <div class="oh-card-dashboard oh-card-dashboard--no-scale oh-card-dashboard--transparent pr-dashboard-panel">
+                            <div class="oh-card-dashboard__header oh-card-dashboard__header--divider d-flex align-items-center justify-content-between">
+                                <button type="button" class="pr-chart-nav-btn" id="employee-previous" aria-label="{% trans 'Previous employees' %}">
+                                    <ion-icon name="caret-back-outline" aria-hidden="true"></ion-icon>
+                                </button>
                                 <span class="oh-card-dashboard__title">{% trans "Employee Payslips" %}</span>
-                                <span class="oh-card-dashboard__title float-end" id="payroll-employee-next" style = "cursor: pointer;"><ion-icon name="caret-forward"></ion-icon></span>
-
+                                <button type="button" class="pr-chart-nav-btn" id="payroll-employee-next" aria-label="{% trans 'Next employees' %}">
+                                    <ion-icon name="caret-forward" aria-hidden="true"></ion-icon>
+                                </button>
                             </div>
                             <div class="oh-card-dashboard__body" id="employee_canvas_body">
                                 <canvas id="employeeChart"></canvas>
                             </div>
                         </div>
                     </div>
-                    <div class="col-12 col-sm-12 col-md-12 col-lg-6" >
-                        <div class="oh-card-dashboard oh-card-dashboard--no-scale oh-card-dashboard--transparent" style = "cursor: default;">
-                            <h6 class="ms-4 m-2 fw-bold">{% trans "Total Payslips Genarated :" %}  <b><span class="payslip-number"></span></b></h6>
-                            {% if position == "prefix" %}
-                                <h6 class="ms-4 m-2 fw-bold">{% trans "Total Amount :" %} <b>{{currency}} <span class="payslip-amount"></span></b></h6>
-                            {% else %}
-                                <h6 class="ms-4 m-2 fw-bold">{% trans "Total Amount :" %} <b><span class="payslip-amount"></span> {{currency}}</b></h6>
-                            {% endif %}
-                            <h5 class="ms-4 m-2 fw-bold" style="color:#9C4000">{% trans "Department Total Amount" %}</h5>
+                    <div class="col-12 col-sm-12 col-md-12 col-lg-6 mb-4">
+                        <div class="oh-card-dashboard oh-card-dashboard--no-scale oh-card-dashboard--transparent pr-dashboard-panel">
+                            <div class="pr-dashboard-panel__meta">
+                                <p class="pr-dashboard-panel__stat">{% trans "Total Payslips Generated:" %} <strong class="payslip-number pr-num"></strong></p>
+                                {% if position == "prefix" %}
+                                    <p class="pr-dashboard-panel__stat">{% trans "Total Amount:" %} <strong class="pr-num">{{currency}} <span class="payslip-amount"></span></strong></p>
+                                {% else %}
+                                    <p class="pr-dashboard-panel__stat">{% trans "Total Amount:" %} <strong class="pr-num"><span class="payslip-amount"></span> {{currency}}</strong></p>
+                                {% endif %}
+                            </div>
+                            <h5 class="pr-dashboard-panel__heading">{% trans "Department Total Amount" %}</h5>
                             <hr class="line">
-                            <ul id="department_total" style="height: 286px; overflow-y: auto; list-style: disc;"></ul>
-                            <ul id="department_total_empty" style="height: 232px; overflow-y: auto; list-style: disc;"></ul>
+                            <ul id="department_total" class="pr-dashboard-list"></ul>
+                            <ul id="department_total_empty" class="pr-dashboard-list"></ul>
                         </div>
                     </div>
 
                     <div class="col-12 col-sm-12 col-md-12 col-lg-6 mb-4">
-                        <form hx-get="{% url 'get-contribution-report' %}" hx-trigger="load, submit"  hx-target="#contributionReportContainer" class="oh-card-dashboard oh-card-dashboard--no-scale oh-card-dashboard--transparent" >
-                            <div class="d-flex justify-content-between oh-card-dashboard__header oh-card-dashboard__header--divider" style = "cursor: default;">
-                                {% comment %} <span class="oh-card-dashboard__title" id="employee-previous" style = "cursor: pointer;"><ion-icon name="caret-back-outline"></ion-icon></span> {% endcomment %}
+                        <form hx-get="{% url 'get-contribution-report' %}" hx-trigger="load, submit" hx-target="#contributionReportContainer" class="oh-card-dashboard oh-card-dashboard--no-scale oh-card-dashboard--transparent pr-dashboard-panel">
+                            <div class="d-flex justify-content-between align-items-center oh-card-dashboard__header oh-card-dashboard__header--divider">
                                 <span class="oh-card-dashboard__title">{% trans "Employer Contributions" %}</span>
                                 <div>
                                     <span class="oh-card-dashboard__title">
-                                        <select name="employee_id" class="oh-select" onchange="$(this).closest('form').find('[type=submit]').click()" id="deduction">
+                                        <select name="employee_id" class="oh-select" aria-label="{% trans 'Employee' %}" onchange="$(this).closest('form').find('[type=submit]').click()" id="deduction">
                                             {% for employee in get_active_employees %}
                                                 {% if request.user == employee.employee_user_id %}
                                                     <option value="{{employee.id}}" selected>{{employee.get_full_name}}</option>
@@ -176,39 +177,27 @@
                                             {% endfor %}
                                         </select>
                                     </span>
-                                    {% comment %} <span class="oh-card-dashboard__title">
-                                        <select name="deduction_id" class="oh-select" onchange="$(this).closest('form').find('[type=submit]').click()" id="deduction">
-                                            <option value="">{% trans "All" %}</option>
-                                            {% for deduction in get_deductions %}
-                                            <option value="{{deduction.id}}">{{deduction.title}}</option>
-                                            {% endfor %}
-                                        </select>
-                                    </span> {% endcomment %}
                                 </div>
-                                {% comment %} <span class="oh-card-dashboard__title float-end" id="payroll-employee-next" style = "cursor: pointer;"><ion-icon name="caret-forward"></ion-icon></span> {% endcomment %}
-
                             </div>
-                            <div class="oh-card-dashboard__body" id="contributionReportContainer" >
+                            <div class="oh-card-dashboard__body" id="contributionReportContainer">
                             </div>
-                            <button type="submit" hidden>
+                            <button type="submit" hidden></button>
                         </form>
                     </div>
-                    <div class="col-12 col-sm-12 col-md-12 col-lg-6">
-                        <div class="oh-card-dashboard oh-card-dashboard--no-scale oh-card-dashboard--transparent" style = "cursor: default;">
-                            <h4 class="ms-4 m-2 fw-bold text-danger">{% trans "Contracts ending " %}  <b><span class=""></span></b></h4>
-                            <h6 class="ms-4 fw-bold" >{% trans "Number of contracts expiring in " %} <b class="contract-number"></b></h6>
+                    <div class="col-12 col-sm-12 col-md-12 col-lg-6 mb-4">
+                        <div class="oh-card-dashboard oh-card-dashboard--no-scale oh-card-dashboard--transparent pr-dashboard-panel">
+                            <h4 class="pr-dashboard-panel__heading pr-dashboard-panel__heading--danger">{% trans "Contracts ending" %}</h4>
+                            <h6 class="pr-dashboard-panel__sub">{% trans "Number of contracts expiring in" %} <strong class="contract-number pr-num"></strong></h6>
                             <hr class="line">
-                            <ul id="contract_ending" style="height: 200px; overflow-y: auto; list-style: disc;">
-
-                            </ul>
+                            <ul id="contract_ending" class="pr-dashboard-list"></ul>
                         </div>
                     </div>
                     <div class="col-12 col-sm-12 col-md-12 col-lg-6">
-                        <div class="oh-card-dashboard oh-card-dashboard--no-scale oh-card-dashboard--transparent">
+                        <div class="oh-card-dashboard oh-card-dashboard--no-scale oh-card-dashboard--transparent pr-dashboard-panel">
                             <div class="oh-card-dashboard__header oh-card-dashboard__header--divider">
                                 <span class="oh-card-dashboard__title">{% trans "Department Chart" %}</span>
                             </div>
-                            <div class="oh-card-dashboard__body" id="department_canvas_body" style="width: 50%; margin: 0 auto;" >
+                            <div class="oh-card-dashboard__body pr-chart-box--pie" id="department_canvas_body">
                                 <canvas id="departmentChart"></canvas>
                             </div>
                         </div>
@@ -222,24 +211,5 @@
     </div>
 </main>
 
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="{% static 'payroll/dashboard.js' %}"></script>
-<script>
-    $(document).ready(function() {
-        $("#paidPayslip").on("click", function(){
-            window.location.href='{% url "view-payslip" %}?status=paid'
-        })
-        $("#confirmedPayslip").on("click", function(){
-            window.location.href='{% url "view-payslip" %}?status=confirmed'
-        })
-        $("#reviewPayslip").on("click", function(){
-            window.location.href='{% url "view-payslip" %}?status=review_ongoing'
-        })
-        $("#draftPayslip").on("click", function(){
-            window.location.href='{% url "view-payslip" %}?status=draft'
-        })
-    })
-
-</script>
 {% endblock content %}

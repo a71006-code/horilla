@@ -1,10 +1,10 @@
-{% load i18n payrollfilters %}
+{% load i18n payrollfilters horillafilters %}
 
 <div class="oh-modal__dialog-header">
     <h2 class="oh-modal__dialog-title" id="objectDetailsModalLabel">
         {% trans "Details" %}
     </h2>
-    <button class="oh-modal__close" aria-label="Close">
+    <button type="button" class="oh-modal__close" aria-label="Close">
         <ion-icon
             name="close-outline"
             role="img"
@@ -17,9 +17,11 @@
     {% if instances_ids %}
     <div class="oh-modal__dialog oh-modal__dialog--navigation m-0 p-0">
         <button
+            type="button"
             hx-get="{% url 'view-installments' %}?loan_id={{ previous }}&instances_ids={{instances_ids}}"
             hx-target="#objectDetailsModalTarget" data-action="previous"
             class="oh-modal__diaglog-nav oh-modal__nav-prev"
+            aria-label="{% trans 'Previous' %}"
         >
             <ion-icon
                 name="chevron-back-outline"
@@ -29,9 +31,11 @@
             ></ion-icon>
         </button>
         <button
+            type="button"
             hx-get="{% url 'view-installments' %}?loan_id={{ next }}&instances_ids={{instances_ids}}"
             hx-target="#objectDetailsModalTarget" data-action="next"
             class="oh-modal__diaglog-nav oh-modal__nav-next"
+            aria-label="{% trans 'Next' %}"
         >
             <ion-icon
                 name="chevron-forward-outline"
@@ -56,32 +60,28 @@
                 />
             </div>
             <div class="oh-timeoff-modal__profile-info">
-                <span class="oh-timeoff-modal__user fw-bold"
-                    >{{ loan.employee_id }}</span
-                >
-                <span
-                    class="oh-timeoff-modal__user m-0"
-                    style="font-size: 18px; color: #4d4a4a"
-                    >{{ loan.employee_id.get_department }} /
-                    {{ loan.employee_id.get_job_position }}</span
-                >
+                <span class="oh-timeoff-modal__user fw-bold">{{ loan.employee_id }}</span>
+                <span class="oh-timeoff-modal__user m-0" style="font-size: 0.875rem; color: var(--pr-text-muted);">
+                    {{ loan.employee_id.get_department }} / {{ loan.employee_id.get_job_position }}
+                </span>
             </div>
         </div>
     </a>
-    <div class="oh-modal__dialog-header" style="padding-top: 5px">
+    <div class="pt-2">
         <h3 class="oh-faq-card__title">{{loan.title}}</h3>
 
-        <div class="container">
-            <div class="row">
-                <div class="col-md-4">
-                    <b>{% trans "Total Amount" %} :</b> <div>{{loan.loan_amount}} </div>
-                </div>
-                <div class="col-md-4">
-                    <b>{% trans "Paid Amount" %} :</b><div> {{installments|paid_amount}}</div>
-                </div>
-                <div class="col-md-4">
-                    <b>{% trans "Balance Amount" %} :</b> <div>{{loan.loan_amount|balance_amount:installments}} </div>
-                </div>
+        <div class="pr-summary-strip">
+            <div>
+                <span class="pr-summary-strip__label">{% trans "Total Amount" %}</span>
+                <span class="pr-summary-strip__value">{{loan.loan_amount|floatformat:2|currency_symbol_position}}</span>
+            </div>
+            <div>
+                <span class="pr-summary-strip__label">{% trans "Paid Amount" %}</span>
+                <span class="pr-summary-strip__value">{{installments|paid_amount|floatformat:2|currency_symbol_position}}</span>
+            </div>
+            <div>
+                <span class="pr-summary-strip__label">{% trans "Balance Amount" %}</span>
+                <span class="pr-summary-strip__value">{{loan.loan_amount|balance_amount:installments|floatformat:2|currency_symbol_position}}</span>
             </div>
         </div>
 
@@ -99,86 +99,49 @@
             {% endif %}
             <div class="oh-sticky-table__thead">
                 <div class="oh-sticky-table__tr">
-                    <div
-                        class="oh-sticky-table__th"
-                        align="center"
-                        style="width: 50px"
-                    >
-                        {% trans "S/N" %}
-                    </div>
-                    <div
-                        class="oh-sticky-table__th"
-                        align="center"
-                        style="width: 80px"
-                    >
-                        {% trans "One Time Date" %}
-                    </div>
-                    <div
-                        class="oh-sticky-table__th"
-                        align="center"
-                        style="width: 80px"
-                    >
-                        {% trans "Amount" %}
-                    </div>
-                    <div
-                        class="oh-sticky-table__th"
-                        align="center"
-                        style="width: 60px"
-                    >
-                        {% trans "Status" %}
-                    </div>
+                    <div class="oh-sticky-table__th text-center" style="width: 50px">{% trans "S/N" %}</div>
+                    <div class="oh-sticky-table__th text-center" style="width: 110px">{% trans "One Time Date" %}</div>
+                    <div class="oh-sticky-table__th text-end" style="width: 100px">{% trans "Amount" %}</div>
+                    <div class="oh-sticky-table__th text-center" style="width: 60px">{% trans "Status" %}</div>
                 </div>
             </div>
             <div class="oh-sticky-table__tbody">
                 {% for deduction in installments %}
                 <div class="oh-sticky-table__tr">
-                    <div class="oh-sticky-table__td" align="center">
-                        {{ forloop.counter }}
+                    <div class="oh-sticky-table__td text-center pr-num">{{ forloop.counter }}</div>
+                    <div class="oh-sticky-table__td text-center dateformat_changer">{{ deduction.one_time_date }}</div>
+                    <div class="oh-sticky-table__td">
+                        <input
+                            name="amount"
+                            aria-label="{% trans 'Installment amount' %}"
+                            class="oh-card__title oh-card__title--sm w-100 editable-input border-0 text-end pr-num"
+                            hx-post="{% url 'edit-installment-amount' %}?loan_id={{loan.id}}&ded_id={{deduction.id}}"
+                            hx-select="#deductionContainer"
+                            hx-target="#deductionContainer"
+                            hx-trigger="change"
+                            hx-swap="outerHTML"
+                            onclick="event.stopPropagation();"
+                            value="{{ deduction.amount|floatformat:2 }}"
+                            readonly
+                        />
                     </div>
-                    <div
-                        class="oh-sticky-table__td dateformat_changer"
-                        align="center"
-                    >
-                        {{ deduction.one_time_date }}
-                    </div>
-                    <input
-                        name="amount"
-                        class="oh-card__title oh-card__title--sm ms-3 w-100 editable-input border-0"
-                        hx-post="{% url 'edit-installment-amount' %}?loan_id={{loan.id}}&ded_id={{deduction.id}}"
-                        hx-select="#deductionContainer"
-                        hx-target="#deductionContainer"
-                        hx-trigger="change"
-                        hx-swap = "outerHTML"
-                        onclick="event.stopPropagation();"
-                        align="center"
-                        value="{{ deduction.amount|floatformat:2 }}"
-                        readonly
-                    />
-                    <div class="oh-sticky-table__td" align="center">
+                    <div class="oh-sticky-table__td text-center">
                         {% if deduction.installment_payslip %}
-                        <span title="Installment paid, Click to view">
-                            <a href="{% url "view-created-payslip" deduction.installment_payslip.id %}"> ✅ </a>
-                        </span>
+                        <a href="{% url "view-created-payslip" deduction.installment_payslip.id %}" title="{% trans 'Installment paid, Click to view' %}" aria-label="{% trans 'Installment paid, Click to view' %}">
+                            <ion-icon name="checkmark-circle" class="pr-icon-success" aria-hidden="true"></ion-icon>
+                        </a>
                         {% endif %}
                     </div>
                 </div>
-                {% endfor %} {% if loan.settled %}
+                {% endfor %}
+                {% if loan.settled %}
                 <div class="oh-sticky-table__tr">
-                    <div class="oh-sticky-table__td" align="center">
-                        {{ installments|length|add:1 }}
-                    </div>
-                    <div
-                        class="oh-sticky-table__td dateformat_changer"
-                        align="center"
-                    >
-                        {{loan.settled_date.date}}
-                    </div>
-                    <div class="oh-sticky-table__td" align="center">
-                        {{loan.loan_amount|balance_amount:installments}}
-                    </div>
-                    <div class="oh-sticky-table__td" align="center">
-                        <span title="Loan Settled">
-                            <a href="#"> ✅ </a>
+                    <div class="oh-sticky-table__td text-center pr-num">{{ installments|length|add:1 }}</div>
+                    <div class="oh-sticky-table__td text-center dateformat_changer">{{loan.settled_date.date}}</div>
+                    <div class="oh-sticky-table__td pr-num">{{loan.loan_amount|balance_amount:installments|floatformat:2|currency_symbol_position}}</div>
+                    <div class="oh-sticky-table__td text-center">
+                        <span title="{% trans 'Loan Settled' %}" aria-label="{% trans 'Loan Settled' %}">
+                            <ion-icon name="checkmark-circle" class="pr-icon-success" aria-hidden="true"></ion-icon>
                         </span>
                     </div>
                 </div>
@@ -189,15 +152,12 @@
 </div>
 
 <script>
-    $(document).on("htmx:afterSettle", function () {
-        editableInput = $(".editable-input");
-
-        editableInput.on("focus", function () {
+    $(document)
+        .off("focus.prInstallment blur.prInstallment", ".editable-input")
+        .on("focus.prInstallment", ".editable-input", function () {
             $(this).prop("readonly", false);
-        });
-
-        editableInput.on("blur", function () {
+        })
+        .on("blur.prInstallment", ".editable-input", function () {
             $(this).prop("readonly", true);
         });
-    });
 </script>

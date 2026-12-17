@@ -1,4 +1,4 @@
-{% load i18n %} {% include 'filter_tags.html' %}
+{% load i18n horillafilters %} {% include 'filter_tags.html' %}
 {% if messages %}
 <div class="oh-wrapper">
   {% for message in messages %}
@@ -87,11 +87,11 @@
 								<div class="oh-sticky-table__td">
 									{{ contract.get_wage_type_display}}
 								</div>
-								<div class="oh-sticky-table__td">{{ contract.wage}}</div>
+								<div class="oh-sticky-table__td pr-num">{{ contract.wage|floatformat:2|currency_symbol_position }}</div>
 								<div class="oh-sticky-table__td">{{ contract.filing_status}}</div>
 								{% if perms.payroll.change_contract %}
 									<div data-cell-index="7" class="oh-sticky-table__td" onclick="event.stopPropagation();">
-										<select name="status" hx-trigger="change" hx-post="{% url 'update-contract-status' contract.id %}?{{pd}}" hx-target="#payroll-contract-container" hx-vals='{"view":"table"}' class="oh-table__editable-input w-100" >
+										<select name="status" hx-trigger="change" hx-post="{% url 'update-contract-status' contract.id %}?{{pd}}" hx-target="#payroll-contract-container" hx-vals='{"view":"table"}' class="oh-table__editable-input pr-inline-select" >
 										{% for option in contract.CONTRACT_STATUS_CHOICES %}
 										<option value="{{option.0}}"{% if option.0 == contract.contract_status %}selected{% endif %}>{{option.1}}</option>
 										{% endfor %}
@@ -116,7 +116,6 @@
 													name="create-outline"
 													role="img"
 													class="md hydrated"
-													style="color: blue"
 													aria-label="create outline"
 													></ion-icon>
 												</a>

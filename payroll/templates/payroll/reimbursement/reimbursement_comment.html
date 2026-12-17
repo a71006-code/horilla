@@ -1,14 +1,5 @@
 {% load i18n static %}
 {% load basefilters %}
-<style>
-	#enlargeImageContainer {
-		position: absolute;
-		left: -300px;
-		top: 100px;
-		height: 200px;
-		width: 200px;
-	}
-</style>
 
 
 <div class="oh-activity-sidebar__header">
@@ -85,18 +76,18 @@
 				</div>
 				<span class="oh-activity-sidebar__a">
 					{% trans 'by' %}
-					<img src="{{ note.note_by.get_avatar }}" style="width: 1.5em; border-radius: 100%" />
+					<img src="{{ comment.employee_id.get_avatar }}" class="pr-comment-avatar" alt="{{ comment.employee_id.get_full_name }}" />
 					{{ comment.employee_id.get_full_name }} @ {{comment.request_id.employee_id.get_full_name }}
 					{% trans "'s reimbursement request" %}
 				</span>
 				<div style="width: 50%">
-					<div id="enlargeImageContainer" class="enlargeImageContainer"></div>
+					<div class="enlargeImageContainer"></div>
 				</div>
 			</li>
 		{% endfor %}
 	{% else %}
 		<div class="oh-empty h-100" style="padding-top: 30%;">
-			<img src="{% static 'images/ui/search.svg' %}" class="oh-404__image" alt="Page not found. 404." />
+			<img src="{% static 'images/ui/search.svg' %}" class="oh-404__image" alt="" />
 			<h1 class="oh-empty__title">{% trans "No Records found." %}</h1>
 			<p class="oh-empty__subtitle">{% trans "No comments available at the moment." %}</p>
     	</div>

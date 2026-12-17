@@ -1,44 +1,39 @@
-{% extends 'index.html' %} {% block content %} {% load i18n %}
-<style>
-  .sent-to-employee{
-    background-color: yellowgreen;
-    color: white;
-  }
-  .payslip__netpay__summary{
-    border-radius: 15px;
-    padding: 5px 10px;
-  }
-
-</style>
+{% extends 'index.html' %} {% load static i18n %}
+{% block styles %}
+<link rel="stylesheet" href="{% static 'payroll/payroll.css' %}" />
+{% endblock styles %}
+{% block content %}
 <div class="oh-payslip" id="payslips-table">
   <div class="oh-payslip__header">
-        <div class="oh-payslip__header-left" style="display:flex; gap:8px; align-items:center;">
-            <a href="{% url 'payslip-pdf' instance.id %}" type="button" title="{% trans 'Download PDF' %}" class="oh-btn oh-btn--secondary" style="white-space: nowrap;">
-              <ion-icon name="download-outline" class="me-1"></ion-icon>{% trans "Download PDF" %}
+        <div class="oh-payslip__header-left" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <a href="{% url 'payslip-pdf' instance.id %}" title="{% trans 'Download PDF' %}" class="oh-btn oh-btn--secondary" style="white-space: nowrap;">
+              <ion-icon name="download-outline" class="me-1" aria-hidden="true"></ion-icon>{% trans "Download PDF" %}
             </a>
-            <a href="{% url 'view-payslip-pdf' instance.id %}" target="_blank" type="button" title="{% trans 'Print Payslip' %}" class="oh-btn oh-btn--light-bkg" style="white-space: nowrap; border: 1px solid hsl(213,22%,84%);">
-              <ion-icon name="print-outline" class="me-1"></ion-icon>{% trans "Print" %}
+            <a href="{% url 'view-payslip-pdf' instance.id %}" target="_blank" rel="noopener noreferrer" title="{% trans 'Print Payslip' %}" class="oh-btn oh-btn--light-bkg" style="white-space: nowrap; border: 1px solid var(--pr-border);">
+              <ion-icon name="print-outline" class="me-1" aria-hidden="true"></ion-icon>{% trans "Print" %}
             </a>
           {% if perms.payroll.add_payslip %}
-            <a
+            <button type="button"
               hx-confirm="{% trans 'Do you want to send the payslip by mail?' %}" hx-get="{% url "send-slip" %}?id={{instance.id}}&view=individual-payslip" hx-target="#payslips-table"
-              title="{% trans 'Send via mail' %}" {% if payslip.sent_to_employee %}class="oh-btn sent-to-employee"{% else %}class="oh-btn oh-btn--light-bkg"{% endif %} style="border: 1px solid hsl(213,22%,84%);"> <ion-icon name="mail-outline"></ion-icon></a>
+              title="{% trans 'Send via mail' %}" aria-label="{% trans 'Send via mail' %}" {% if instance.sent_to_employee %}class="oh-btn sent-to-employee"{% else %}class="oh-btn oh-btn--light-bkg"{% endif %} style="border: 1px solid var(--pr-border);">
+              <ion-icon name="mail-outline" aria-hidden="true"></ion-icon>
+            </button>
           {% endif %}
         </div>
       {% if perms.payroll.change_payslip %}
-        <div class="oh-payslip__header-left">
+        <div class="oh-payslip__header-right">
           <div class="oh-payslip__title oh-payslip__title--h2">
-            <select name="status" class="oh-select" id="id_status" hx-trigger="change" hx-post="{% url 'payslip-status-update' instance.id %}" hx-target="#payslipBody" >
+            <select name="status" class="oh-select" id="id_status" aria-label="{% trans 'Payslip status' %}" hx-trigger="change" hx-post="{% url 'payslip-status-update' instance.id %}" hx-target="#payslipBody">
               {% for choice in instance.status_choices %}
-              <option value="{{choice.0}}" {% if instance.status == choice.0  %} selected{% endif %}>{{choice.1}}</option>
+              <option value="{{choice.0}}" {% if instance.status == choice.0 %} selected{% endif %}>{{choice.1}}</option>
               {% endfor %}
             </select>
           </div>
         </div>
       {% else %}
-        <div class="oh-payslip__header-left">
+        <div class="oh-payslip__header-right">
           <div class="oh-payslip__title oh-payslip__title--h2">
-            {{ payslip.get_status_display}}
+            {{ instance.get_status_display }}
           </div>
         </div>
       {% endif %}
@@ -48,15 +43,18 @@
       <h1 class="oh-payslip__title oh-payslip__title--h1">
         {% trans "Payslip" %}
       </h1>
-      <span class="oh-payslip__title oh-payslip__title--h2 dateformat_changer">{{start_date}}</span> &nbsp
-      <span class="oh-payslip__title oh-payslip__title--h2">{% trans "to" %}</span> &nbsp
+      <span class="oh-payslip__title oh-payslip__title--h2 dateformat_changer">{{start_date}}</span> &nbsp;
+      <span class="oh-payslip__title oh-payslip__title--h2">{% trans "to" %}</span> &nbsp;
       <span class="oh-payslip__title oh-payslip__title--h2 dateformat_changer">{{end_date}}</span>
     </div>
-    <div class="oh-payslip__header-left">
-      <img
-        src="{{employee.employee_work_info.company_id.icon.url}}"
-        style="width: 50px"
-      />
+    <div class="oh-payslip__header-right">
+      {% if employee.employee_work_info.company_id.icon %}
+        <img
+          src="{{employee.employee_work_info.company_id.icon.url}}"
+          alt="{{employee.employee_work_info.company_id}}"
+          style="width: 50px; height: auto;"
+        />
+      {% endif %}
     </div>
   </div>
   <div class="oh-payslip__body" id="payslipBody">

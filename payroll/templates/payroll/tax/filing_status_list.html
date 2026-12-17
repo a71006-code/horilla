@@ -27,10 +27,11 @@
           <div class="oh-accordion-meta__actions" id="">
             <div class="oh-dropdown" x-data="{open: false}">
               <button
+                type="button"
                 class="oh-btn oh-stop-prop oh-accordion-meta__btn"
                 @click="open = !open"
                 @click.outside="open = false"
-                onclick=event.stopPropagation()
+                onclick="event.stopPropagation()"
               >
                 {% trans "Actions" %}
                 <ion-icon
@@ -77,9 +78,10 @@
                       hx-confirm="{% trans 'Are you sure to delete this status ?' %}"
                       hx-post="{% url 'filing-status-delete' filing_status_id=filing_status.id %}"
                       hx-target="#FilingStatusList"
+                      onclick="event.stopPropagation()"
                       style="display: contents">
                       {% csrf_token %}
-                      <button class="oh-dropdown__link oh-dropdown__link--danger">
+                      <button type="submit" onclick="event.stopPropagation()" class="oh-dropdown__link oh-dropdown__link--danger">
                         {% trans 'Delete' %}
                       </button>
                     </form>
